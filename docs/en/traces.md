@@ -28,7 +28,7 @@ The first two steps of a blocks plan, with 20 % gaps (abridged):
 {
   "format": "pddldomains-trace",
   "version": 1,
-  "generator": "pddldomains 0.1.0",
+  "generator": "pddldomains 1.1.0",
   "collection": "ipc-2000/blocks-strips-untyped",
   "domain": {"name": "blocks", "file": "ipc-2000/blocks-strips-untyped/domain.pddl", "sha256": "7c9c…"},
   "problem": {"name": "blocks-4-0", "file": "ipc-2000/blocks-strips-untyped/p01.pddl", "id": "p01", "sha256": "9d48…"},
