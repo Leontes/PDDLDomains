@@ -45,7 +45,7 @@ with Python alone. The external tools are built in `tools/`:
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -e '.[dev]'        # with pytest, ruff and mypy
+.venv/bin/pip install -e '.[dev]'        # with pytest, ruff, mypy and setuptools
 scripts/install_deps.sh --build          # installs what is missing from the system and builds everything
 .venv/bin/pddldomains tools              # which external tools are available and how to get the rest
 .venv/bin/pip install -e '.[generators]' # modules for the labyrinth generator (optional)
@@ -164,6 +164,7 @@ enough: the paths point to this repository's catalog (or to `$PDDL_DOMINIOS`).
 .venv/bin/pytest            # VAL, external generator and source tests are skipped if missing
 .venv/bin/ruff check src tests && .venv/bin/ruff format --check src tests
 .venv/bin/mypy              # strict mode
+.venv/bin/pip install -e . --no-deps --no-build-isolation   # reinstalls offline (after changing the version…)
 ```
 
 The tool's texts are written in Spanish in the code and translated with the table in

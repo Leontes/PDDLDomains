@@ -46,7 +46,7 @@ funcionan solo con Python. Las herramientas externas se compilan en `tools/`:
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -e '.[dev]'        # con pytest, ruff y mypy
+.venv/bin/pip install -e '.[dev]'        # con pytest, ruff, mypy y setuptools
 scripts/install_deps.sh --build          # instala lo que falte del sistema y lo compila todo
 .venv/bin/pddldomains tools              # qué herramientas externas hay y cómo conseguir las demás
 .venv/bin/pip install -e '.[generators]' # módulos del generador de labyrinth (opcional)
@@ -170,6 +170,7 @@ rutas apuntan al catálogo de este repositorio (o al de `$PDDL_DOMINIOS`).
 .venv/bin/pytest            # los tests de VAL, generadores externos y orígenes se saltan si faltan
 .venv/bin/ruff check src tests && .venv/bin/ruff format --check src tests
 .venv/bin/mypy              # modo estricto
+.venv/bin/pip install -e . --no-deps --no-build-isolation   # reinstala sin red (tras cambiar la versión…)
 ```
 
 Los textos de la herramienta se escriben en español en el código y se traducen con la tabla

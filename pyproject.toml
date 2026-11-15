@@ -25,6 +25,10 @@ dev = [
     "pytest>=8",
     "ruff>=0.6",
     "mypy>=1.11",
+    # Las de [build-system], para reinstalar el paquete sin red (al cambiar la versión…):
+    # pip install -e . --no-deps --no-build-isolation
+    "setuptools>=77",
+    "wheel",
 ]
 
 [project.scripts]
