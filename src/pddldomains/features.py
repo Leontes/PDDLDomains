@@ -25,7 +25,10 @@ gramática de PDDL 2.1:
 * ``preference`` e ``is-violated`` → ``:preferences``. Una métrica que solo usa números,
   aritmética e ``is-violated`` no necesita además ``:numeric-fluents``;
 * procesos y eventos → ``:time``. Los efectos continuos de un proceso no necesitan
-  ``:continuous-effects``, pero sí ``:numeric-fluents``.
+  ``:continuous-effects``, pero sí ``:numeric-fluents``;
+* en HDDL, tareas abstractas, métodos y la red de tareas inicial → ``:hierarchy``; la
+  precondición de un método → ``:method-preconditions``. Las precondiciones y restricciones
+  de los métodos siguen las reglas de las fórmulas.
 
 ``(not <átomo>)`` en un efecto (un borrado) y en ``:init`` no necesita nada.
 """
@@ -80,6 +83,10 @@ KNOWN_REQUIREMENTS: frozenset[str] = frozenset(
         ":preferences",
         ":action-costs",
         ":object-fluents",
+        # HDDL (jerárquico) y HDDL 2.1
+        ":hierarchy",
+        ":method-preconditions",
+        ":method-constraints",
     }
 )
 
@@ -132,7 +139,12 @@ TAGS: dict[str, str] = {
     "constraints": "restricciones de trayectoria (PDDL 3)",
     "object-fluents": "fluentes de objetos (PDDL 3.1)",
     "pddlplus": "procesos y eventos (PDDL+)",
+    "hierarchical": "jerárquico (HTN, en HDDL): tareas abstractas que se descomponen con métodos",
+    "total-order": "jerárquico de orden total: las subtareas de cada red van en secuencia",
+    "partial-order": "jerárquico de orden parcial: alguna red deja subtareas sin ordenar",
 }
+#: Los tipos de los dominios jerárquicos.
+HIERARCHICAL_TAGS = frozenset({"hierarchical", "total-order", "partial-order"})
 
 _COMPARISONS = frozenset({"<", ">", "<=", ">=", "="})
 _ARITHMETIC = frozenset({"+", "-", "*", "/"})
@@ -211,9 +223,14 @@ def normalize_used(requirements: Iterable[str]) -> frozenset[str]:
     return frozenset(used)
 
 
-def classify(used: frozenset[str]) -> list[str]:
-    """Los tipos (:data:`TAGS`) que corresponden a unos requisitos usados."""
+def classify(used: frozenset[str], order: str | None = None) -> list[str]:
+    """Los tipos (:data:`TAGS`) que corresponden a unos requisitos usados.
+
+    En un dominio jerárquico (``:hierarchy``), ``order`` es ``"total-order"`` o
+    ``"partial-order"`` (ver :func:`htn_order`). Un dominio jerárquico no es clásico.
+    """
     numeric = ":numeric-fluents" in used
+    hierarchical = ":hierarchy" in used
     special = {
         ":numeric-fluents",
         ":durative-actions",
@@ -224,7 +241,7 @@ def classify(used: frozenset[str]) -> list[str]:
         ":time",
     }
     tags = []
-    if not used & special:
+    if not used & special and not hierarchical:
         tags.append("classical")
         tags.append("adl" if used & ADL_REQUIREMENTS else "strips")
     flags = {
@@ -238,9 +255,24 @@ def classify(used: frozenset[str]) -> list[str]:
         "constraints": ":constraints" in used,
         "object-fluents": ":object-fluents" in used,
         "pddlplus": ":time" in used,
+        "hierarchical": hierarchical,
     }
     tags.extend(tag for tag, flag in flags.items() if flag)
+    if hierarchical:
+        tags.append(order or "total-order")
     return tags
+
+
+def htn_order(domain: Domain, problem: Problem | None = None) -> str | None:
+    """``"total-order"`` si todas las redes de tareas (las de los métodos y, si se da, la
+    inicial del problema) van en secuencia; ``"partial-order"`` si no; ``None`` si el dominio
+    no es jerárquico."""
+    if not domain.hierarchical and (problem is None or problem.htn is None):
+        return None
+    networks = [method.network for method in domain.methods]
+    if problem is not None and problem.htn is not None:
+        networks.append(problem.htn)
+    return "total-order" if all(n.is_total_order() for n in networks) else "partial-order"
 
 
 @dataclass(frozen=True)
@@ -416,6 +448,20 @@ class _Walker:
             self.formula(body, head.offset)
         if domain.constraints is not None:
             self.constraints(domain.constraints, domain.section_offsets.get(":constraints", 0))
+        for task in domain.tasks:
+            self.use(":hierarchy", f"(:task {task.name} ...)", task.offset)
+            self.typed(task.parameters, task.offset)
+        for method in domain.methods:
+            offset = method.node.offset
+            self.use(":hierarchy", f"(:method {method.name} ...)", offset)
+            self.typed(method.parameters, offset)
+            if method.precondition is not None and method.precondition != []:
+                self.use(
+                    ":method-preconditions", f"(:method {method.name} :precondition ...)", offset
+                )
+                self.formula(method.precondition, offset)
+            if method.network.constraints is not None:
+                self.formula(method.network.constraints, offset)
 
     def problem(self, problem: Problem) -> None:
         self.typed(problem.objects, problem.offset)
@@ -429,6 +475,12 @@ class _Walker:
             )
         if problem.metric is not None:
             self.metric(problem.metric[1], problem.section_offsets.get(":metric", problem.offset))
+        if problem.htn is not None:
+            offset = problem.section_offsets.get(":htn", problem.offset)
+            self.use(":hierarchy", "(:htn ...)", offset)
+            self.typed(problem.htn.parameters, offset)
+            if problem.htn.constraints is not None:
+                self.formula(problem.htn.constraints, offset)
 
     def init_fact(self, fact: SExpr, offset: int) -> None:
         if not isinstance(fact, SList) or not fact:

@@ -164,6 +164,20 @@ and random plans of numeric domains and of domains with derived predicates. Duri
 development, 139 plans from every catalog collection with instantaneous actions were checked
 this way, with no differences.
 
+## Hierarchical plans
+
+`trace` accepts hierarchical (HTN) plans in the format of IPC 2020 and 2023 (see
+[htn.md](htn.md#plan-validation)): it runs their actions in the order they are given, and the
+trace also has:
+
+- in each action, its identifier in the plan (`"id"`);
+- `hierarchy`: `root`, the identifiers of the tasks of the initial network, and `tasks`, each
+  abstract task with its identifier, its arguments, the method it was decomposed with and the
+  identifiers of its subtasks (actions or other tasks).
+
+The decomposition is not degraded. With `--val`, the plan is validated with pandaPIparser or
+the internal verifier.
+
 ## From Python
 
 ```python

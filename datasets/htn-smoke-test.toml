@@ -1,0 +1,13 @@
+description = """
+Prueba de humo jerárquica (HTN): el problema más pequeño de cada colección en HDDL. Sirve para
+comprobar rápidamente que un planificador o un parser HTN lee todas.
+"""
+description-en = """
+Hierarchical (HTN) smoke test: the smallest problem of each HDDL collection. Useful to check
+quickly that an HTN planner or parser reads all of them.
+"""
+
+[[select]]
+types = ["hierarchical"]
+per-collection = 1
+order = "smallest"

@@ -10,14 +10,15 @@ pddldomains generate barman -p cocktails=4..8     # range: drawn for each proble
 pddldomains generate barman -p cocktails=3,5,7 -n 2   # series: 2 problems per value
 pddldomains generate smtplan/car-nodrag           # also by collection
 pddldomains generate random-walk -p collection=sokoban-sequential-satisficing -n 10
+pddldomains generate htn-walk -p collection=ipc-2020-htn-total-order/transport -n 10
 ```
 
 Each generator produces problems for the domain of a catalog collection. The output (by
 default `salidas/generados/<generator>/`, or `-o DIR`; `--force` empties it) contains:
 
 - `domain.pddl`: a copy of the catalog domain (`domain-pNN.pddl` in collections with one
-  domain per problem);
-- `pNN.pddl` and, when the generator knows one, `pNN.plan`, a valid plan;
+  domain per problem; `.hddl` in hierarchical ones);
+- `pNN.pddl` (or `pNN.hddl`) and, when the generator knows one, `pNN.plan`, a valid plan;
 - `generation.json`: the generator, its commit (for external ones), the seed and the
   resolved parameters of each problem, to repeat the generation.
 
@@ -51,8 +52,10 @@ one explains in its help (`--params`) why its problems are solvable.
 
 `scripts/build_generators.sh` downloads and builds in `tools/` (with git, make, gcc, g++ and
 cmake), at fixed commits,
-[pddl-generators](https://github.com/AI-Planning/pddl-generators) (`e6277fb`) and the IPC 2023
-generators. The wrappers adjust the output so that it fits the catalog's domain:
+[pddl-generators](https://github.com/AI-Planning/pddl-generators) (`e6277fb`), the classical
+IPC 2023 generators and the IPC HTN ones that are not ported (see
+[below](#from-the-htn-ipcs-generatorshtn); Transport also needs a JDK). The wrappers adjust
+the output so that it fits the catalog's domain:
 
 | Generator | Collection | Adjustments |
 |-----------|------------|-------------|
@@ -112,9 +115,65 @@ twice as long is taken and the state halfway becomes the initial one.
 Random-walk goals are usually easier than the IPC ones: they are meant to provide many
 variants of a domain, not to benchmark.
 
+### Random decomposition (`generators/hierarchical.py`)
+
+`htn-walk` is the equivalent for hierarchical (HDDL) collections: it builds a new task
+network with random instances of the base problem's tasks (`mode=tasks`), changes its initial
+state (`mode=state`), or both (`mode=both`). Each problem comes with its hierarchical plan,
+the decomposition it found, in the IPC format (`pNN.plan`), and `generate` validates it with
+pandaPIparser or the internal verifier. It works on 35 of the 38 IPC HTN collections; the
+details and limits are in [htn.md](htn.md#htn-walk).
+
+### From the HTN IPCs (`generators/htn/`)
+
+The official generators of the 2020 and 2023 HTN IPCs are ported to Python, like the parking
+one, and need nothing from `tools/`. Those that cannot be ported without changing the
+repository's license run as external ones (`scripts/build_generators.sh`). All of them write
+the problem as the original does and then apply the errata fixed in the collection (the
+domain name, renamed types…) and the generation's name. They give no plan; for problems with
+a plan there is `htn-walk`.
+
+| Generator | Collection | How | Checked |
+|-----------|------------|-----|---------|
+| `htn-barman-bdi`, `htn-barman-bdi-po` | `ipc-2020-htn-*-order/barman-bdi` | ported (Python) | the same as the original with the same seed |
+| `htn-childsnack` | `ipc-2020-htn-total-order/childsnack` | ported (Python) | the same except the order of the allergic children, which the original takes from a `set` |
+| `htn-depots` | `ipc-2020-htn-total-order/depots` | ported (C++) | the same as the compiled original (150 combinations of parameters and seeds) |
+| `htn-rover-gtohp` | `ipc-2020-htn-total-order/rover-gtohp` | ported (C++) | the same as the compiled original (300 combinations) |
+| `htn-minecraft-player` | `ipc-2020-htn-total-order/minecraft-player` | ported (Python; deterministic) | regenerates the 20 problems of the source, except whitespace |
+| `htn-woodworking` | `ipc-2020-htn-total-order/woodworking` | ported (Python) | the same distribution: the original is not reproducible (it iterates over `set`s of strings) |
+| `htn-snake` | `ipc-2023-htn-total-order/snake` | ported (Ruby and Python) | regenerates the 20 problems of 2023 and, with `-p map=…`, those of 2020 from their maps |
+| `htn-sharpsat` | `ipc-2023-htn-total-order/sharpsat` | ported (Python) | regenerates the 20 problems of the catalog; with `-p cnf=…`, any DIMACS formula |
+| `htn-ultralight-cockpit` | `ipc-2023-htn-partial-order/ultralight-cockpit` | ported (Python) | the same as the original with the same seed; it may have no solution |
+| `htn-blocksworld-gtohp`, `htn-blocksworld-hpddl` | `ipc-2020-htn-total-order/blocksworld-*` | external (C: its PDDL translator only allows non-commercial use) | |
+| `htn-factories-simple` | `ipc-2020-htn-total-order/factories-simple` | external (Python; CC BY-NC-SA 4.0) | |
+| `htn-lamps`, `htn-colouring` | `ipc-2023-htn-*/lamps`, `colouring` | external (C++; CC BY-NC-SA 4.0) | they regenerate the IPC problems with their seeds |
+| `htn-transport-po` | `ipc-2020-htn-partial-order/transport` | external (Java; GPLv3) | regenerates the 20 IPC problems |
+
+- The C and C++ ports reproduce glibc's `random()` and `drand48` (`generators/rng.py`); the
+  tests compare them with outputs of the originals stored in `tests/datos/htn/`. The
+  originals without a seed (barman, ultralight, factories) are run, or ported, with
+  `random` seeded with the generation's seed.
+- The originals' quirks, which the IPC problems also have, are kept (in rover,
+  `visible_from` gives indices instead of waypoints; in barman, `(next level1 level1)`…).
+  What would make the problem different from those of the collection is fixed: in rover, the
+  types are lowercase, as in the domain (pandaPIparser is case sensitive); in ultralight, the
+  first aerodrome is not declared twice and the negative facts of the initial state are
+  commented out, as in the IPC problems; in minecraft, the directions are not declared again
+  as objects (they are constants of the domain); in woodworking, the `- board` line without
+  boards is removed.
+- The generated problems pass `lint` without errors and pandaPIparser reads them. With small
+  instances, `htn-walk`'s decomposer finds plans for them that pandaPIparser validates in all
+  of them except colouring (its network needs interleaving subtasks, which the decomposer
+  does not do); woodworking and snake are hard for it (see
+  [htn.md](htn.md#htn-walk)).
+- Without a generator: pcp (its source's generator needs PANDA3 and a separate PCP solver),
+  partial-order woodworking (it was made by hand from the total-order one) and the
+  collections whose source has no generator. For all of them there is `htn-walk`.
+
 ## Adding a generator
 
-- **Own** (or ported): a subclass of `Generator` in `generators/own.py` with `name`,
+- **Own** (or ported): a subclass of `Generator` in `generators/own.py` (or, if it is from
+  an HTN IPC, of `PortedGenerator` in `generators/htn/`) with `name`,
   `collection`, `description`, `params` and `generate()`, which returns a
   `GeneratedProblem` (the text, optionally a plan); `check()` rejects parameters without a
   solution, and the class docstring is the explanation shown by `--params`. It is added to

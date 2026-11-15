@@ -21,13 +21,9 @@ from pddldomains.pddl import (
     read_domain,
     read_problem,
     read_text,
-    typed_list,
 )
 from pddldomains.sexpr import SExpr, SList, to_text
 from pddldomains.simulator import Atom, Binding, SimulationError, Simulator, State
-
-#: Expansiones como mucho al buscar unos argumentos aplicables para un operador.
-SEARCH_BUDGET = 20000
 
 
 class _Walker(Simulator):
@@ -44,57 +40,10 @@ class _Walker(Simulator):
     ) -> Binding | None:
         """Unos argumentos al azar con los que ``operator`` es aplicable, o ``None``."""
         precondition = operator.fields.get(":precondition", SList(0))
-        literals = list(_conjuncts(precondition))
-        positives = [lit for lit in literals if lit[0] not in ("not", "=")]
-        parameters = {p.name: p.type for p in operator.parameters}
-        budget = [SEARCH_BUDGET]
-
-        def candidates(variable: str, binding: Binding) -> list[str]:
-            # Los valores posibles de la variable según los hechos de los átomos positivos
-            # de la precondición que la mencionan (y son compatibles con lo ya ligado).
-            allowed: set[str] | None = None
-            for atom in positives:
-                positions = [i for i, a in enumerate(atom[1:]) if a == variable]
-                if not positions or not isinstance(atom[0], str):
-                    continue
-                values = {
-                    fact[1 + positions[0]]
-                    for fact in by_predicate.get(atom[0], ())
-                    if _matches(atom, fact, binding) and len({fact[1 + i] for i in positions}) == 1
-                }
-                allowed = values if allowed is None else allowed & values
-            typed = self.objects_of(parameters[variable])
-            result = [o for o in typed if allowed is None or o in allowed]
-            rng.shuffle(result)
-            return result
-
-        def consistent(binding: Binding) -> bool:
-            for literal in literals:
-                variables = _variables_in(literal)
-                if variables <= binding.keys() and not self.holds(literal, binding, state):
-                    return False
-            return True
-
-        def search(binding: Binding) -> Binding | None:
-            budget[0] -= 1
-            if budget[0] <= 0:
-                return None
-            unbound = [v for v in parameters if v not in binding]
-            if not unbound:
-                return binding if self.holds(precondition, binding, state) else None
-            options = {v: candidates(v, binding) for v in unbound}
-            variable = min(unbound, key=lambda v: len(options[v]))
-            for value in options[variable]:
-                extended = {**binding, variable: value}
-                if consistent(extended):
-                    found = search(extended)
-                    if found is not None:
-                        return found
-                if budget[0] <= 0:
-                    return None
-            return None
-
-        return search({})
+        found = self.bindings(
+            operator.parameters, precondition, state, rng, by_predicate=by_predicate
+        )
+        return next(found, None)
 
     def step(
         self, state: State, visited: set[frozenset[Atom]], rng: random.Random
@@ -118,43 +67,6 @@ class _Walker(Simulator):
                 return operator, binding, successor
             fallback = fallback or (operator, binding, successor)
         return fallback
-
-
-def _matches(atom: SList, fact: Atom, binding: Binding) -> bool:
-    """Si un hecho encaja con un átomo de la precondición dados los argumentos ya ligados."""
-    if len(fact) != len(atom):
-        return False
-    for term, value in zip(atom[1:], fact[1:], strict=True):
-        if not isinstance(term, str):
-            return False
-        if term.startswith("?"):
-            if term in binding and binding[term] != value:
-                return False
-        elif term != value:
-            return False
-    return True
-
-
-def _conjuncts(node: SExpr) -> Iterator[SList]:
-    if isinstance(node, SList) and node:
-        if node[0] == "and":
-            for child in node[1:]:
-                yield from _conjuncts(child)
-        else:
-            yield node
-
-
-def _variables_in(node: SExpr) -> set[str]:
-    if isinstance(node, str):
-        return {node} if node.startswith("?") else set()
-    if node and node[0] in ("exists", "forall"):
-        bound = (
-            {v.name for v in typed_list(list(node[1]), [], 0)}
-            if isinstance(node[1], SList)
-            else set()
-        )
-        return _variables_in(node[2]) - bound
-    return set().union(*(_variables_in(child) for child in node)) if node else set()
 
 
 def _walk(

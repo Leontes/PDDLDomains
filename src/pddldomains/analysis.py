@@ -16,6 +16,7 @@ from pddldomains.features import (
     RequirementUse,
     classify,
     domain_uses,
+    htn_order,
     level_of,
     normalize_used,
     problem_uses,
@@ -34,7 +35,7 @@ from pddldomains.pddl import (
 from pddldomains.sexpr import PDDLSyntaxError, SExpr, SList
 
 #: Versión del análisis: al cambiarla se invalida la caché.
-ANALYSIS_VERSION = 2
+ANALYSIS_VERSION = 3
 #: Fichero de la caché.
 CACHE_FILE = ROOT / ".cache" / "analisis.json"
 
@@ -51,6 +52,7 @@ class TaskAnalysis:
         objects: objetos (los del problema más las constantes del dominio).
         init: hechos y valores iniciales.
         goals: átomos del objetivo.
+        network: tareas de la red inicial (en los problemas jerárquicos).
         used: requisitos usados por el dominio y el problema.
         tags: tipos (ver :data:`pddldomains.features.TAGS`).
         level: nivel de versión de PDDL (ver :data:`pddldomains.features.LEVELS`).
@@ -63,6 +65,7 @@ class TaskAnalysis:
     objects: int = 0
     init: int = 0
     goals: int = 0
+    network: int = 0
     used: list[str] = field(default_factory=list)
     tags: list[str] = field(default_factory=list)
     level: int = 1
@@ -84,6 +87,9 @@ class CollectionAnalysis:
     operators: int = 0
     predicates: int = 0
     functions: int = 0
+    #: Tareas abstractas y métodos (en los dominios jerárquicos).
+    abstract_tasks: int = 0
+    methods: int = 0
     tasks: list[TaskAnalysis] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
 
@@ -128,6 +134,8 @@ def analyze_collection(collection: Collection) -> CollectionAnalysis:
         result.operators = len(first.operators)
         result.predicates = len(first.predicates)
         result.functions = len(first.functions)
+        result.abstract_tasks = len(first.tasks)
+        result.methods = len(first.methods)
     declared: set[str] = set()
     domain_used: dict[Path, list[RequirementUse]] = {}
     for path, domain in domains.items():
@@ -146,7 +154,9 @@ def analyze_collection(collection: Collection) -> CollectionAnalysis:
     used = normalize_used(used_all)
     result.declared = sorted(declared)
     result.used = sorted(used)
-    result.tags = classify(used)
+    orders = {tag for task in result.tasks for tag in task.tags if tag.endswith("-order")}
+    orders |= {order for d in domains.values() if isinstance(d, Domain) and (order := htn_order(d))}
+    result.tags = classify(used, "partial-order" if "partial-order" in orders else None)
     result.level = level_of(used).number
     return result
 
@@ -173,8 +183,9 @@ def analyze_task(
         objects=len(problem.objects) + len(domain.constants),
         init=len(problem.init or ()),
         goals=count_atoms(problem.goal),
+        network=len(problem.htn.subtasks) if problem.htn is not None else 0,
         used=sorted(used),
-        tags=classify(used),
+        tags=classify(used, htn_order(domain, problem)),
         level=level_of(used).number,
         undeclared=sorted({u.requirement for u in missing}),
     )

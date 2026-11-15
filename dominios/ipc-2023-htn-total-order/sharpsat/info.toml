@@ -1,0 +1,27 @@
+# Collection card (see docs/en/catalog.md) · Ficha de la colección (ver docs/es/catalogo.md).
+
+title = "SharpSAT (HTN, total order)"
+description = "#SAT: contar los modelos de una fórmula proposicional en CNF."
+description-en = "#SAT: counting the models of a propositional formula in CNF."
+authors = "Dominik Schreiber"
+notes = "El origen no trae los problemas, sino las fórmulas (`cnfs/*.cnf`) y el conversor que los genera (`cnf2hddl.py`): cada problema es la salida del conversor con una fórmula, en orden natural."
+notes-en = "The source does not include the problems but the formulas (`cnfs/*.cnf`) and the converter that generates them (`cnf2hddl.py`): each problem is the converter's output for one formula, in natural order."
+
+[origin]
+source = "IPC 2023 (HTN, orden total)"
+source-en = "IPC 2023 (HTN, total order)"
+repository = "https://github.com/ipc2023-htn/ipc2023-domains"
+commit = "46a5665"
+path = "total-order/SharpSAT"
+# Source files: problems with wildcards are taken in natural order ({stem}: the source problem name).
+# Ficheros de origen: con comodines, los problemas van en orden natural ({stem}: nombre del problema de origen).
+domain = "domain.hddl"
+problems = "cnfs/*.cnf"
+convert = "cnf2hddl.py"
+instances = 21
+
+[[errata]]
+kind = "requirements"  # (*)
+files = ["domain.hddl"]
+description = "Solo declara `:typing`, y usa tareas y métodos, negaciones y precondiciones en los métodos. Se han añadido `:hierarchy`, `:negative-preconditions` y `:method-preconditions`."
+description-en = "It only declares `:typing`, and it uses tasks and methods, negations and method preconditions. `:hierarchy`, `:negative-preconditions` and `:method-preconditions` have been added."

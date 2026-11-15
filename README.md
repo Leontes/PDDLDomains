@@ -2,15 +2,16 @@
 
 **English** · [Español](README.es.md)
 
-A collection of PDDL domains and problems with tools to classify them, build test datasets,
-check them for errors, validate plans with VAL, generate new random problems and obtain plan
-traces.
+A collection of PDDL and HDDL (hierarchical) domains and problems with tools to classify
+them, build test datasets, check them for errors, validate plans, generate new random
+problems and obtain plan traces.
 
-- **Catalog** (`dominios/`): 41 collections and 737 problems, from STRIPS to PDDL+, each
-  stored once in the folder of its origin (`ipc-2011/barman-sequential-satisficing`,
-  `smtplan/car-nodrag`…), with a card that documents where it comes from and which errata
-  have been fixed. The [index](dominios/INDEX.md) lists them by origin, by type and by PDDL
-  version.
+- **Catalog** (`dominios/`): 81 collections and 1475 problems: 41 in PDDL, from STRIPS to
+  PDDL+, and 40 hierarchical (HTN) in HDDL, from IPC 2020 and 2023. Each one is stored once
+  in the folder of its origin (`ipc-2011/barman-sequential-satisficing`,
+  `ipc-2020-htn-total-order/transport`…), with a card that documents where it comes from and
+  which errata have been fixed. The [index](dominios/INDEX.md) lists them by origin, by type
+  and by PDDL version.
 - **Classification**: by type (`classical`, `temporal`, `preferences`, `pddlplus`…) and by
   PDDL version, on a cumulative scale of six levels (from STRIPS to PDDL+). Both are deduced
   from what each domain **uses** with its problems, not from what it declares.
@@ -19,11 +20,13 @@ traces.
   directory.
 - **Checking**: finds the typical errata of PDDL files (undeclared requirements, repeated
   or undeclared names, dashes glued to types…) and warns about what VAL does not handle.
-- **VAL**: validates plans by reading VAL's verdict from its output, because VAL's exit
-  code is not reliable.
-- **Generators**: 25 random problem generators (written for this repository, from
-  pddl-generators and from IPC 2023), including a generic one based on random walks that
-  works for any classical domain and also produces a plan for each problem.
+- **Validation**: validates plans with VAL, reading its verdict from its output because its
+  exit code is not reliable, and hierarchical plans with pandaPIparser (the HTN IPC
+  verifier) or with an internal verifier.
+- **Generators**: 42 random problem generators (written for this repository, from
+  pddl-generators, from IPC 2023 and the official ones of the HTN IPCs, almost all ported to
+  Python), including two generic ones that also produce a plan for each problem: a random
+  walk for any classical domain and a random decomposition for hierarchical domains.
 - **Traces**: the states a plan goes through, in JSON, with true, false or unknown values
   and numeric fluents, reproducibly degradable (gaps, missing states and noise) and with
   their provenance.
@@ -31,16 +34,40 @@ traces.
 ## Installation
 
 Requires Python 3.12. The package has no dependencies: the catalog, the datasets, the
-checker, the own generators and the random walk work with Python alone. VAL and the
-external C/C++ generators also need git, make, gcc, g++ and cmake.
+checker, the own and ported generators, the random walk and the internal HTN verifier work
+with Python alone. The external tools are built in `tools/`:
+
+| Tool | What for | Script | Needs |
+|------|----------|--------|-------|
+| VAL | validating PDDL plans and checking their syntax | `scripts/build_val.sh` | git, cmake, g++ |
+| pandaPIparser | validating hierarchical (HTN) plans, as at the IPCs | `scripts/build_panda.sh` | git, make, g++, flex, bison, gengetopt |
+| external generators | pddl-generators, IPC 2023 and the HTN IPC ones that are not ported | `scripts/build_generators.sh` | git, make, gcc, g++, cmake, python3 and a JDK (for HTN Transport) |
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -e '.[dev]'        # with pytest, ruff and mypy
-scripts/build_val.sh                     # VAL in tools/bin (git, cmake, g++)
-scripts/build_generators.sh              # external generators in tools/ (optional)
+scripts/install_deps.sh --build          # installs what is missing from the system and builds everything
+.venv/bin/pddldomains tools              # which external tools are available and how to get the rest
 .venv/bin/pip install -e '.[generators]' # modules for the labyrinth generator (optional)
 ```
+
+`pddldomains` is installed in the virtual environment, as `.venv/bin/pddldomains`. The
+examples in this README use it on its own: for that, activate the environment in the terminal
+first (`source .venv/bin/activate`); otherwise, write it with its path
+(`.venv/bin/pddldomains tools`).
+
+`scripts/install_deps.sh` checks which commands are missing and installs them with the
+system's package manager (apt-get, dnf, pacman or brew; it needs sudo); `--dry-run` only says
+what it would do and `--no-java` does not install the JDK. Each build script can also be run
+on its own. On Debian and Ubuntu, the dependencies of everything are:
+
+```bash
+sudo apt install git make cmake gcc g++ python3 flex bison gengetopt default-jdk-headless
+```
+
+`pddldomains tools` exits with code 1 if some tool is missing, so it can be used to check an
+installation from a script. Without pandaPIparser, hierarchical plans are validated with the
+internal verifier.
 
 `tools/` (VAL, generators and clones of the source repositories), `salidas/` and `.cache/`
 are not under version control.
@@ -76,6 +103,11 @@ pddldomains generate --list
 pddldomains generate counters -n 10 -p counters=4..12          # random range
 pddldomains generate barman -p cocktails=3,5,7 -n 2            # series: 2 per value
 pddldomains generate random-walk -p collection=sokoban-sequential-satisficing -n 5
+pddldomains generate htn-walk -p collection=ipc-2020-htn-total-order/transport -n 5
+pddldomains generate htn-sharpsat -n 5 -p variables=4..8   # an HTN IPC generator
+
+pddldomains list --type hierarchical             # the HTN collections (HDDL)
+pddldomains dataset htn-smoke-test               # the smallest HTN problem of each one
 
 pddldomains trace --task rubiks-cube/p05 -o trace.json      # states of the reference plan
 pddldomains trace domain.pddl p01.pddl p01.plan --missing 30 --noise 5 --seed 7
@@ -123,6 +155,8 @@ enough: the paths point to this repository's catalog (or to `$PDDL_DOMINIOS`).
 - [Generators](docs/en/generators.md): the generators, their parameters and why their
   problems are solvable.
 - [Traces](docs/en/traces.md): the trace format, the degradation and the simulator.
+- [HTN](docs/en/htn.md): the hierarchical collections, how the tools handle them, plan
+  validation (and how to install pandaPIparser) and problem generation.
 
 ## Development
 

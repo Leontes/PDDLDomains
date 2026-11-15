@@ -33,6 +33,11 @@ Filtros de una selección (todos opcionales):
 * ``problems``: nombres de problema, con comodines (``p0*``);
 * ``min-objects``, ``max-objects``, ``max-kb``: tamaño de cada problema;
 * ``with-plan``: solo problemas con plan de referencia;
+* ``hierarchical``: ``true`` para incluir los problemas jerárquicos (HDDL) y ``false`` para
+  excluirlos. Sin la clave, solo entran si la selección los pide: con un tipo jerárquico en
+  ``types`` (``hierarchical``, ``total-order`` o ``partial-order``), con ``:hierarchy`` en
+  ``requirements`` o eligiendo colecciones con ``collections``. Así, una selección pensada
+  para planificadores clásicos o temporales no recibe problemas HTN;
 * ``per-collection``: cuántos problemas como mucho de cada colección, en el orden ``order``
   (``seed`` fija el orden aleatorio);
 * ``group``: plantilla del nombre del grupo, con ``{origin}``, ``{name}``, ``{id}`` y
@@ -57,7 +62,7 @@ from typing import Any
 
 from pddldomains.analysis import Analyzer, TaskAnalysis
 from pddldomains.catalog import ROOT, Catalog, CatalogError, Task, natural_key
-from pddldomains.features import LEVELS, parse_level
+from pddldomains.features import HIERARCHICAL_TAGS, LEVELS, parse_level
 from pddldomains.i18n import _, localized
 
 #: Directorio de las definiciones de datasets del repositorio.
@@ -79,6 +84,7 @@ _SELECT_KEYS = {
     "max-objects",
     "max-kb",
     "with-plan",
+    "hierarchical",
     "per-collection",
     "order",
     "seed",
@@ -276,6 +282,17 @@ def _matches(value: str, patterns: list[str]) -> bool:
     return any(fnmatch.fnmatch(value, pattern) for pattern in patterns)
 
 
+def wants_hierarchical(select: dict[str, Any]) -> bool:
+    """Si una selección incluye los problemas jerárquicos (ver la clave ``hierarchical``)."""
+    if "hierarchical" in select:
+        return bool(select["hierarchical"])
+    return bool(
+        set(select.get("types", [])) & HIERARCHICAL_TAGS
+        or ":hierarchy" in select.get("requirements", [])
+        or "collections" in select
+    )
+
+
 def select_entries(catalog: Catalog, analyzer: Analyzer, select: dict[str, Any]) -> list[Entry]:
     """Los problemas que cumplen los filtros de una selección."""
     entries: list[Entry] = []
@@ -319,6 +336,8 @@ def _accepts(
         return False
     tags = set(analysis.tags)
     used = set(analysis.used)
+    if "hierarchical" in tags and not wants_hierarchical(select):
+        return False
     allowed_levels, min_level, max_level = levels
     checks = [
         allowed_levels is None or analysis.level in allowed_levels,
@@ -389,8 +408,9 @@ def export(dataset: Dataset, destination: Path, *, link: bool = False, force: bo
     """Copia el dataset a ``destination/<grupo>/`` (dominio, problemas y planes).
 
     Cada grupo queda con el formato del catálogo: ``domain.pddl`` (o ``domain-pNN.pddl``) y
-    ``pNN.pddl``. Con ``link`` se crean enlaces simbólicos en lugar de copias. Se escribe
-    además ``dataset.json`` con la lista de problemas (rutas relativas al destino).
+    ``pNN.pddl``, o ``.hddl`` en las colecciones jerárquicas. Con ``link`` se crean enlaces
+    simbólicos en lugar de copias. Se escribe además ``dataset.json`` con la lista de
+    problemas (rutas relativas al destino).
     Devuelve el número de ficheros escritos.
     """
     if destination.exists() and any(destination.iterdir()) and not force:

@@ -12,6 +12,19 @@ salida para que encaje con la versión del dominio que hay en el catálogo:
 
 El de parking, el único de Perl, está portado a Python (:mod:`pddldomains.generators.parking`).
 
+De las IPC de HTN (2020 y 2023), casi todos están portados a Python
+(:mod:`pddldomains.generators.htn`). Aquí están los que no se pueden portar sin cambiar la
+licencia del repositorio: Transport de orden parcial (GPLv3), Factories-simple, Lamps y
+Colouring (CC BY-NC-SA 4.0) y los dos Blocksworld (su traductor a PDDL, de la Universidad de
+Friburgo, solo permite el uso no comercial). Se compilan (o se usan) desde una copia del
+repositorio de la IPC 2023, que tiene también los de 2020:
+
+* Factories-simple no tiene semilla: se ejecuta con ``random`` inicializado con la de la
+  generación;
+* Blocksworld encadena ``bwstates`` (con la semilla de la generación; el script del origen
+  usa la hora) y el traductor de cada versión;
+* Colouring escribe ``(:domain game)``: se cambia por ``tiling``, como en la colección.
+
 Las envolturas solo se han escrito para los generadores cuyos problemas pasan la revisión
 contra el dominio del catálogo. Los que generan otra versión del dominio (sokoban, la
 zenotravel numérica de 2002) o necesitan herramientas que no hay (tidybot: Clojure; pegsol:
@@ -165,9 +178,38 @@ def _python(script: str) -> list[str]:
     return [sys.executable, script]
 
 
+#: Ejecuta un script de Python con ``random`` inicializado con una semilla: ``-c RUNNER
+#: semilla script argumentos…`` (para los generadores que no tienen semilla).
+_SEEDED = (
+    "import random, runpy, sys; random.seed(int(sys.argv[1])); sys.argv = sys.argv[2:]; "
+    "runpy.run_path(sys.argv[0], run_name='__main__')"
+)
+
+
+def _seeded_python(seed: int, script: str, *args: str) -> list[str]:
+    """Una orden para un script de Python sin semilla, con ``random`` ya inicializado."""
+    return [sys.executable, "-I", "-c", _SEEDED, str(seed), script, *args]
+
+
+def _blocksworld(translator: str) -> Command:
+    """``bwstates`` (dos estados al azar: el inicial y el objetivo) y el traductor."""
+
+    def command(p: dict[str, Any], s: int, out: Path, plan: Path) -> list[str]:
+        script = './bwstates -s 2 -n "$1" -r "$2" > "$3" && ./"$4" -d "$3" -n "$1"'
+        states = str(out.with_name("states"))
+        return ["sh", "-c", script, "sh", str(p["blocks"]), str(s), states, translator]
+
+    return command
+
+
 def _shots_check(params: dict[str, Any]) -> None:
     if params["shots"] and params["shots"] < params["cocktails"] + 1:
         raise GeneratorError(_("shots tiene que ser al menos cocktails + 1"))
+
+
+def _components_check(params: dict[str, Any]) -> None:
+    if params["components"] > params["cities"]:
+        raise GeneratorError(_("components no puede ser mayor que cities"))
 
 
 def _folds_check(params: dict[str, Any]) -> None:
@@ -177,6 +219,9 @@ def _folds_check(params: dict[str, Any]) -> None:
 
 _PG = TOOLS / "pddl-generators"
 _IPC2023 = TOOLS / "ipc2023"
+#: La copia del repositorio de la IPC 2023 de HTN, con los ejecutables en ``build``.
+_HTN = TOOLS / "ipc2023-htn"
+_HTN_BUILD = _HTN / "build"
 
 EXTERNAL_GENERATORS: tuple[Generator, ...] = (
     ExternalGenerator(
@@ -523,5 +568,103 @@ EXTERNAL_GENERATORS: tuple[Generator, ...] = (
         writes_file=True,
         writes_plan=True,
         modules=("drawsvg", "networkx"),
+    ),
+    ExternalGenerator(
+        "htn-blocksworld-gtohp",
+        "ipc-2020-htn-total-order/blocksworld-gtohp",
+        "mundo de bloques, versión de GTOHP (estados al azar con bwstates)",
+        "IPC 2020",
+        _HTN_BUILD,
+        "2pddl-gtohp",
+        (Param("blocks", int, "4..12", "número de bloques (hasta 1000)", minimum=1),),
+        _blocksworld("2pddl-gtohp"),
+        postprocess=(lambda text: set_domain_name(text, "BLOCKS"),),
+    ),
+    ExternalGenerator(
+        "htn-blocksworld-hpddl",
+        "ipc-2020-htn-total-order/blocksworld-hpddl",
+        "mundo de bloques, versión de HPDDL (estados al azar con bwstates)",
+        "IPC 2020",
+        _HTN_BUILD,
+        "2pddl-hpddl",
+        (Param("blocks", int, "4..12", "número de bloques (hasta 1000)", minimum=1),),
+        _blocksworld("2pddl-hpddl"),
+    ),
+    ExternalGenerator(
+        "htn-factories-simple",
+        "ipc-2020-htn-total-order/factories-simple",
+        "construir fábricas que necesitan los recursos de otras",
+        "IPC 2020",
+        _HTN / "total-order" / "Factories-simple" / "other",
+        "problem-generator.py",
+        (
+            Param("factories", int, "1..6", "número de fábricas", minimum=1),
+            Param("dependencies", int, "1..3", "recursos que necesita cada fábrica", minimum=1),
+        ),
+        lambda p, s, out, plan: _seeded_python(
+            s,
+            "problem-generator.py",
+            "--num_factories",
+            str(p["factories"]),
+            "--num_dependencies",
+            str(p["dependencies"]),
+            str(out),
+        ),
+        writes_file=True,
+    ),
+    ExternalGenerator(
+        "htn-lamps",
+        "ipc-2023-htn-total-order/lamps",
+        "lámparas en una cuadrícula que hay que dejar como se pide",
+        "IPC 2023",
+        _HTN_BUILD,
+        "lamps",
+        (
+            Param("size", int, "2..5", "lado de la cuadrícula (hasta 100)", minimum=1),
+            Param("rounds", int, "1..5", "jugadas al azar desde el estado inicial", minimum=0),
+        ),
+        lambda p, s, out, plan: ["./lamps", str(p["size"]), str(s), "1", str(p["rounds"])],
+    ),
+    ExternalGenerator(
+        "htn-colouring",
+        "ipc-2023-htn-partial-order/colouring",
+        "llenar un cuadrado con baldosas de bordes de colores (tiling)",
+        "IPC 2023",
+        _HTN_BUILD,
+        "colouring",
+        (
+            Param("size", int, "2..4", "lado del cuadrado (hasta 99)", minimum=1),
+            Param("colours", int, "2..5", "número de colores", minimum=1),
+        ),
+        lambda p, s, out, plan: ["./colouring", str(p["size"]), str(s), "1", str(p["colours"])],
+        postprocess=(lambda text: set_domain_name(text, "tiling"),),
+    ),
+    ExternalGenerator(
+        "htn-transport-po",
+        "ipc-2020-htn-partial-order/transport",
+        "camiones con capacidad que reparten paquetes (orden parcial)",
+        "IPC 2020",
+        _HTN_BUILD / "transport",
+        "transportProbGen.class",
+        (
+            Param("trucks", int, "1..3", "número de camiones", minimum=1),
+            Param("packages", int, "2..6", "número de paquetes", minimum=1),
+            Param("cities", int, "3..8", "número de ciudades", minimum=2),
+            Param("components", int, 1, "componentes conexas de la red de carreteras", minimum=1),
+            Param("capacity", int, "1..3", "capacidad de los camiones", minimum=1),
+        ),
+        lambda p, s, out, plan: [
+            "java",
+            "-cp",
+            ".",
+            "transportProbGen",
+            str(s),
+            f"numTruck={p['trucks']}",
+            f"numPackages={p['packages']}",
+            f"numCities={p['cities']}",
+            f"numOfComponents={p['components']}",
+            f"capacity={p['capacity']}",
+        ],
+        check=_components_check,
     ),
 )

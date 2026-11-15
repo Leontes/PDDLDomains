@@ -1,0 +1,14 @@
+description = """
+HTN de orden parcial (IPC 2020 y 2023): los cinco problemas más pequeños de cada colección,
+sin las de HDDL 2.1 (con acciones durativas).
+"""
+description-en = """
+Partial-order HTN (IPC 2020 and 2023): the five smallest problems of each collection, without
+the HDDL 2.1 ones (with durative actions).
+"""
+
+[[select]]
+types = ["partial-order"]
+exclude-types = ["temporal"]
+per-collection = 5
+order = "smallest"

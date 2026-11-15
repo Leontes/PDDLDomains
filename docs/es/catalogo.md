@@ -23,6 +23,9 @@ puede ser temporal y PDDL 3 a la vez, y se consulta con `pddldomains list --type
 | `pNN.plan` | plan de referencia, si el origen lo trae (IPC 2023) |
 | `info.toml` | la ficha |
 
+Las colecciones jerárquicas (HTN, en HDDL) usan `.hddl` en lugar de `.pddl`: `domain.hddl`,
+`domain-pNN.hddl` y `pNN.hddl` (ver [htn.md](htn.md)).
+
 ## La ficha (`info.toml`)
 
 ```toml
@@ -43,6 +46,7 @@ domain = "domain.pddl"                    # "domains/domain-{n}.pddl" si hay uno
 problems = "instances/instance-{n}.pddl"
 plans = "p{nn}.plan"                      # opcional
 instances = 20                            # cuántas instancias tiene el origen
+convert = "cnf2hddl.py"                   # opcional: script del origen que genera cada problema
 homepage = "https://…"                    # opcional
 
 [[errata]]
@@ -99,6 +103,8 @@ De ahí salen los tipos:
 | `preferences`, `constraints` | PDDL 3 |
 | `object-fluents` | funciones con tipo de objeto (PDDL 3.1) |
 | `pddlplus` | procesos y eventos |
+| `hierarchical` | HDDL: tareas abstractas y métodos (no es `classical`) |
+| `total-order` / `partial-order` | jerárquico con todas sus redes de tareas en secuencia / con alguna sin ordenar |
 
 Los tipos de una colección son los de la unión de sus problemas; los datasets filtran por
 los de cada problema. El análisis se guarda en `.cache/analisis.json` y se rehace al
@@ -151,6 +157,9 @@ nivel.
 | `ipc-2023-classical` | [ipc2023-classical/ipc2023-dataset](https://github.com/ipc2023-classical/ipc2023-dataset) | `1e29a0e` |
 | `ipc-2023-numeric` | [ipc2023-numeric/ipc2023-dataset](https://github.com/ipc2023-numeric/ipc2023-dataset) | `0799944` |
 | `smtplan` | [KCL-Planning/SMTPlan](https://github.com/KCL-Planning/SMTPlan) (`benchmarks/`) | `b085bd7` |
+| `ipc-2020-htn-total-order`, `ipc-2020-htn-partial-order` | [panda-planner-dev/ipc2020-domains](https://github.com/panda-planner-dev/ipc2020-domains) | `9e31324` |
+| `ipc-2023-htn-total-order`, `ipc-2023-htn-partial-order` | [ipc2023-htn/ipc2023-domains](https://github.com/ipc2023-htn/ipc2023-domains) | `46a5665` |
+| `hddl-2.1` | [pellierd/HDDL2.1](https://github.com/pellierd/HDDL2.1) (`benchmarks/`) | `e05bc34` |
 | `propios` | creados a mano para el catálogo (greenhouse) | |
 
 Notas:
@@ -163,6 +172,14 @@ Notas:
   90 KB a 3 MB) y de pathways (IPC 2006), 1 a 20 de 30. De las demás colecciones, todas o
   las 20 primeras.
 - En el repositorio de la IPC 2023, `sat/rubiks-cube` es un enlace a `opt/rubiks-cube`.
+- Las colecciones jerárquicas se describen en [htn.md](htn.md): qué se ha traído de cada IPC,
+  minecraft-player con solo 7 problemas y SharpSAT, cuyos problemas salen de ejecutar el
+  conversor de su origen (`convert` en la ficha).
+- Cuando los nombres de los problemas del origen no llevan un número que encaje
+  (`1obs-1sat-1mod.hddl`), `problems` tiene comodines (`"*.hddl"`): los problemas del origen
+  son los ficheros que encajan, en orden natural, y `pNN` es el NN-ésimo. Entonces `domain`
+  y `plans` pueden usar `{stem}`, el nombre del problema de origen
+  (`"{stem}-domain.hddl"` en monroe).
 
 ## Añadir una colección
 

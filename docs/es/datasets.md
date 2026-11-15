@@ -39,6 +39,7 @@ orden. Una selección admite:
 | `problems` | nombres de problema, con comodines (`"p0*"`) |
 | `min-objects`, `max-objects`, `max-kb` | tamaño de cada problema |
 | `with-plan` | solo problemas con plan de referencia |
+| `hierarchical` | `true` para incluir los problemas jerárquicos (HDDL) y `false` para excluirlos; sin la clave, solo entran si la selección los pide (ver abajo) |
 | `per-collection` | como mucho tantos problemas por colección… |
 | `order` | …en este orden: `first` (natural, por defecto), `smallest` o `random` |
 | `seed` | semilla del orden aleatorio (el mismo dataset cada vez) |
@@ -61,6 +62,14 @@ Para "esto **o** aquello" se usan dos `[[select]]` (ver `datasets/pddl3.toml`).
 | `temporal` | cinco temporales al azar (semilla fija) por colección, sin PDDL 3 ni PDDL+ |
 | `pddl3` | cinco problemas con preferencias o restricciones por colección |
 | `with-plans` | los problemas con plan de referencia |
+| `htn-smoke-test` | el problema más pequeño de cada colección jerárquica |
+| `htn-total-order`, `htn-partial-order` | los cinco problemas más pequeños de cada colección HTN de orden total / parcial (sin HDDL 2.1) |
+
+Un problema jerárquico (HTN) no lo resuelve un planificador clásico, así que una selección
+solo lo incluye si lo pide: con un tipo jerárquico en `types` (`hierarchical`, `total-order`
+o `partial-order`), con `:hierarchy` en `requirements`, eligiendo colecciones con
+`collections` o con `hierarchical = true` (`--hierarchical` en la línea de comandos). Por eso
+`smoke-test` o `by-level` no tienen problemas HTN. Ver [htn.md](htn.md).
 
 ## Línea de comandos
 
@@ -75,6 +84,8 @@ pddldomains dataset by-level --type temporal         # los filtros restringen la
 pddldomains dataset by-level --export salidas/by-level            # copia
 pddldomains dataset by-level --export salidas/by-level --link     # enlaces simbólicos
 pddldomains list --type preferences                  # las colecciones que cumplen el filtro
+pddldomains dataset --type total-order --per-collection 3   # problemas HTN
+pddldomains list --hierarchical                      # todas, también las jerárquicas
 ```
 
 Al exportar, cada grupo queda en `<destino>/<grupo>/` con el formato del catálogo (dominio,

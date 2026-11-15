@@ -440,3 +440,26 @@ def test_same_states_as_val_numeric_and_derived(
     task = catalog.find_task(task_id)
     plan = write("plan.txt", "\n".join(OTHER_PLANS[task_id]) + "\n")
     same_states((task.domain, task.problem, plan))
+
+
+def test_hierarchical_plan(catalog: Catalog, tmp_path: Path) -> None:
+    """Un plan jerárquico (formato de las IPC): sus acciones en orden, con su identificador, y la
+    descomposición en ``hierarchy``."""
+    from test_hddl import DOMAIN, PROBLEM
+    from test_htn import decomposer, solve
+
+    engine = decomposer()
+    plan = tmp_path / "p01.plan"
+    plan.write_text(solve(engine).text(), encoding="utf-8")
+    domain = tmp_path / "domain.hddl"
+    domain.write_text(DOMAIN, encoding="utf-8")
+    problem = tmp_path / "p01.hddl"
+    problem.write_text(PROBLEM, encoding="utf-8")
+    trace = generate_trace(domain, problem, plan, validate_with_val=True, catalog=catalog)
+    assert trace["execution"] == {"goal_reached": True, "val": "valid"}
+    assert [a["id"] for a in trace["actions"]] == list(range(len(trace["actions"])))
+    hierarchy = trace["hierarchy"]
+    assert len(hierarchy["root"]) == 2
+    roots = [t for t in hierarchy["tasks"] if t["id"] in hierarchy["root"]]
+    assert sorted(t["name"] for t in roots) == ["deliver", "deliver"]
+    assert all(t["method"] == "m-deliver" and len(t["subtasks"]) == 4 for t in roots)

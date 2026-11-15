@@ -15,6 +15,7 @@ el estado de antes (también los valores numéricos) y se aplican a la vez: prim
 borrados y después las adiciones, como en PDDL.
 """
 
+import random
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from itertools import product
@@ -32,6 +33,8 @@ NUMERIC_EFFECTS = frozenset({"increase", "decrease", "assign", "scale-up", "scal
 _COMPARISONS = frozenset({"<", ">", "<=", ">=", "="})
 _ARITHMETIC = frozenset({"+", "-", "*", "/"})
 _CONNECTIVES = frozenset({"and", "or", "not", "imply", "exists", "forall", "preference"})
+#: Expansiones como mucho al buscar asignaciones con :meth:`Simulator.bindings`.
+SEARCH_BUDGET = 20000
 
 
 class SimulationError(Exception):
@@ -118,6 +121,7 @@ class Simulator:
         for operator in domain.operators:
             _effect_predicates(operator.fields.get(":effect", SList(0)), self.fluent_predicates)
         self._strata = self._stratify()
+        self._indexes: dict[int, tuple[State, dict[str, list[Atom]]]] = {}
 
     # --- Tipos y objetos -------------------------------------------------------------------
 
@@ -302,6 +306,92 @@ class Simulator:
             binding[parameter.name] = argument
         return operator, binding
 
+    def facts_by_predicate(self, state: State) -> dict[str, list[Atom]]:
+        """Los átomos ciertos de ``state`` por predicado (se guardan los de los últimos
+        estados, que la búsqueda consulta muchas veces)."""
+        cached = self._indexes.get(id(state))
+        if cached is not None and cached[0] is state:
+            return cached[1]
+        index: dict[str, list[Atom]] = {}
+        for atom in state.facts:
+            index.setdefault(atom[0], []).append(atom)
+        if len(self._indexes) >= 64:
+            self._indexes.clear()
+        self._indexes[id(state)] = (state, index)
+        return index
+
+    def bindings(
+        self,
+        parameters: list[TypedName],
+        condition: SExpr,
+        state: State,
+        rng: random.Random,
+        *,
+        binding: Binding | None = None,
+        by_predicate: dict[str, list[Atom]] | None = None,
+        budget: int = SEARCH_BUDGET,
+    ) -> Iterator[Binding]:
+        """Asignaciones al azar de ``parameters`` (sobre ``binding``) con las que ``condition``
+        se cumple en ``state``, una tras otra.
+
+        Los valores de cada variable salen de los hechos que encajan con los átomos positivos de
+        la condición que la mencionan (o, si no hay ninguno, de los objetos de su tipo), y la
+        búsqueda poda en cuanto un literal con todas sus variables ligadas no se cumple. Se
+        para tras ``budget`` expansiones.
+        """
+        if by_predicate is None:
+            by_predicate = self.facts_by_predicate(state)
+        literals = list(_conjuncts(condition))
+        positives = [lit for lit in literals if lit[0] not in ("not", "=")]
+        types = {p.name: p.type for p in parameters}
+        remaining = [budget]
+
+        def candidates(variable: str, current: Binding) -> list[str]:
+            # Los valores posibles de la variable según los hechos de los átomos positivos
+            # de la condición que la mencionan (y son compatibles con lo ya ligado).
+            allowed: set[str] | None = None
+            for atom in positives:
+                positions = [i for i, a in enumerate(atom[1:]) if a == variable]
+                if not positions or not isinstance(atom[0], str):
+                    continue
+                values = {
+                    fact[1 + positions[0]]
+                    for fact in by_predicate.get(atom[0], ())
+                    if _matches(atom, fact, current) and len({fact[1 + i] for i in positions}) == 1
+                }
+                allowed = values if allowed is None else allowed & values
+            typed = self.objects_of(types[variable])
+            result = [o for o in typed if allowed is None or o in allowed]
+            rng.shuffle(result)
+            return result
+
+        def consistent(current: Binding) -> bool:
+            for literal in literals:
+                variables = _variables_in(literal)
+                if variables <= current.keys() and not self.holds(literal, current, state):
+                    return False
+            return True
+
+        def search(current: Binding) -> Iterator[Binding]:
+            remaining[0] -= 1
+            if remaining[0] <= 0:
+                return
+            unbound = [v for v in types if v not in current]
+            if not unbound:
+                if self.holds(condition, current, state):
+                    yield current
+                return
+            options = {v: candidates(v, current) for v in unbound}
+            variable = min(unbound, key=lambda v: len(options[v]))
+            for value in options[variable]:
+                extended = {**current, variable: value}
+                if consistent(extended):
+                    yield from search(extended)
+                if remaining[0] <= 0:
+                    return
+
+        yield from search(dict(binding or {}))
+
     def applicable(self, operator: Operator, binding: Binding, state: State) -> bool:
         """Si la precondición de la acción se cumple en ``state``."""
         return self.holds(operator.fields.get(":precondition", SList(0)), binding, state)
@@ -432,6 +522,43 @@ class Simulator:
                             derived.add(atom)
                             changed = True
         return frozenset(derived)
+
+
+def _matches(atom: SList, fact: Atom, binding: Binding) -> bool:
+    """Si un hecho encaja con un átomo de una condición dados los argumentos ya ligados."""
+    if len(fact) != len(atom):
+        return False
+    for term, value in zip(atom[1:], fact[1:], strict=True):
+        if not isinstance(term, str):
+            return False
+        if term.startswith("?"):
+            if term in binding and binding[term] != value:
+                return False
+        elif term != value:
+            return False
+    return True
+
+
+def _conjuncts(node: SExpr) -> Iterator[SList]:
+    if isinstance(node, SList) and node:
+        if node[0] == "and":
+            for child in node[1:]:
+                yield from _conjuncts(child)
+        else:
+            yield node
+
+
+def _variables_in(node: SExpr) -> set[str]:
+    if isinstance(node, str):
+        return {node} if node.startswith("?") else set()
+    if node and node[0] in ("exists", "forall"):
+        bound = (
+            {v.name for v in typed_list(list(node[1]), [], 0)}
+            if isinstance(node[1], SList)
+            else set()
+        )
+        return _variables_in(node[2]) - bound
+    return set().union(*(_variables_in(child) for child in node)) if node else set()
 
 
 def _compare(operator: SExpr, left: float, right: float) -> bool:

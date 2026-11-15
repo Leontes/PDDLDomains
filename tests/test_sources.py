@@ -11,7 +11,7 @@ import pytest
 
 from pddldomains.catalog import Catalog, read_collection
 from pddldomains.lint import lint_domain, lint_problem
-from pddldomains.sources import SOURCES_DIR, Origin, _open, _origin_files, compare, problem_number
+from pddldomains.sources import SOURCES_DIR, Origin, compare, originals, problem_number
 
 requires_sources = pytest.mark.skipif(
     not (SOURCES_DIR / "potassco__pddl-instances").exists(),
@@ -27,6 +27,30 @@ def test_origin_patterns() -> None:
         Origin("u", "c", "b", "d.pddl", "prob{nn}.pddl").file("prob{nn}.pddl", 3) == "b/prob03.pddl"
     )
     assert problem_number("p07") == 7 and problem_number("x") is None
+
+
+def test_listed_origins() -> None:
+    # Problemas por orden (nombres sin número) y un dominio por problema con {stem}.
+    origin = Origin("u", "c", "po/Monroe", "{stem}-domain.hddl", "*.hddl")
+    assert origin.listed and origin.per_problem_domain and origin.suffix == ".hddl"
+    assert origin.file(origin.domain, 1, "pfile01-p-0088") == "po/Monroe/pfile01-p-0088-domain.hddl"
+    assert not Origin("u", "c", "x", "domain.pddl", "p{nn}.pddl").listed
+
+
+@pytest.mark.skipif(
+    not (SOURCES_DIR / "panda-planner-dev__ipc2020-domains").exists(),
+    reason="sin el clon de las IPC HTN (pddldomains sources check)",
+)
+def test_listed_problems_follow_the_natural_order(catalog: Catalog) -> None:
+    from pddldomains.sources import _open, _Problems, origin_of
+
+    collection = catalog.find("ipc-2020-htn-partial-order/monroe-fully-observable")
+    origin = origin_of(collection)
+    problems = _Problems(origin, _open(origin))
+    assert problems.problem(1) == f"{origin.path}/pfile01-p-0088-quell-riot-1-tlt.hddl"
+    assert problems.domain(1) == f"{origin.path}/pfile01-p-0088-quell-riot-1-tlt-domain.hddl"
+    assert len(problems.listed()) == 25  # sin los dominios
+    assert problems.problem(26) is None
 
 
 def test_every_origin_is_complete(catalog: Catalog) -> None:
@@ -60,6 +84,10 @@ def test_every_difference_is_documented(catalog: Catalog) -> None:
         ("smtplan/generator-events", "uninitialized-function"),
         ("smtplan/generator-nonlinear", "domain-mismatch"),
         ("ipc-2004/satellite-time-time-windows-strips", "shared-name"),
+        ("ipc-2020-htn-partial-order/satellite", "undeclared-requirement"),
+        ("ipc-2020-htn-partial-order/transport", "domain-mismatch"),
+        ("ipc-2023-htn-partial-order/ultralight-cockpit", "glued-dash"),
+        ("ipc-2023-htn-total-order/lamps", "undeclared-requirement"),
     ],
 )
 def test_lint_finds_the_errata_in_the_originals(
@@ -67,11 +95,7 @@ def test_lint_finds_the_errata_in_the_originals(
 ) -> None:
     """La revisión encuentra en los ficheros originales cada errata que se corrigió a mano."""
     collection = catalog.find(collection_id)
-    origin = Origin.from_info(collection.info)
-    assert origin is not None
-    repo = _open(origin)
-    for name, _, remote in _origin_files(collection, origin):
-        content = repo.read(origin.commit, remote)
+    for name, _remote, content in originals(collection):
         assert content is not None
         (tmp_path / name).write_bytes(content)
     original = read_collection(tmp_path, collection_id)

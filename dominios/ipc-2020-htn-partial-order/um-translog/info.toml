@@ -1,0 +1,27 @@
+# Collection card (see docs/en/catalog.md) · Ficha de la colección (ver docs/es/catalogo.md).
+
+title = "UM Translog (HTN, partial order)"
+description = "Logística con muchas clases de vehículos y de carga (UM Translog)."
+description-en = "Logistics with many kinds of vehicles and cargo (UM Translog)."
+authors = "Bernd Schattenberg (adaptado por Gregor Behnke)"
+authors-en = "Bernd Schattenberg (adapted by Gregor Behnke)"
+notes = "Se usó también en la IPC 2023, con los mismos ficheros."
+notes-en = "It was also used in IPC 2023, with the same files."
+
+[origin]
+source = "IPC 2020 (HTN, orden parcial)"
+source-en = "IPC 2020 (HTN, partial order)"
+repository = "https://github.com/panda-planner-dev/ipc2020-domains"
+commit = "9e31324"
+path = "partial-order/UM-Translog"
+# Source files: problems with wildcards are taken in natural order ({stem}: the source problem name).
+# Ficheros de origen: con comodines, los problemas van en orden natural ({stem}: nombre del problema de origen).
+domain = "domain.hddl"
+problems = "*.hddl"
+instances = 22
+
+[[errata]]
+kind = "requirements"  # (*)
+files = ["domain.hddl"]
+description = "Usa la igualdad (`=`) sin declarar `:equality`. Se ha añadido."
+description-en = "It uses equality (`=`) without declaring `:equality`. It has been added."

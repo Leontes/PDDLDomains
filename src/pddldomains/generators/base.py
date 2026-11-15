@@ -188,6 +188,17 @@ def rename_tokens(text: str, mapping: dict[str, str]) -> str:
     return text
 
 
+def rename_types(text: str, mapping: dict[str, str]) -> str:
+    """Renombra tipos donde se declaran objetos o variables con tipo (tras un guion suelto:
+    ``x - Tipo``), distinguiendo mayúsculas: no toca los objetos ni los predicados que se
+    llamen como un tipo salvo por las mayúsculas (pandaPIparser los distingue)."""
+
+    def replace(match: re.Match[str]) -> str:
+        return match.group(1) + mapping.get(match.group(2), match.group(2))
+
+    return re.sub(r"((?<![^\s(])-\s+)([A-Za-z][\w\-]*)", replace, text)
+
+
 def set_problem_name(text: str, name: str) -> str:
     """Cambia el nombre del problema (``(problem X)``)."""
     return re.sub(

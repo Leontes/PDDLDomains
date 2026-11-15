@@ -162,6 +162,20 @@ IPC 2023 y planes aleatorios de dominios numéricos y con predicados derivados. 
 desarrollo se comprobaron así 139 planes de todas las colecciones del catálogo con acciones
 instantáneas, sin ninguna diferencia.
 
+## Planes jerárquicos
+
+`trace` acepta planes jerárquicos (HTN) en el formato de las IPC de 2020 y 2023 (ver
+[htn.md](htn.md#validación-de-planes)): ejecuta sus acciones en el orden en que están y la
+traza lleva además:
+
+- en cada acción, su identificador en el plan (`"id"`);
+- `hierarchy`: `root`, los identificadores de las tareas de la red inicial, y `tasks`, cada
+  tarea abstracta con su identificador, sus argumentos, el método con el que se descompuso y
+  los identificadores de sus subtareas (acciones u otras tareas).
+
+La descomposición no se degrada. Con `--val`, el plan se valida con pandaPIparser o con el
+verificador interno.
+
 ## Desde Python
 
 ```python

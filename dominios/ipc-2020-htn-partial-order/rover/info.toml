@@ -1,0 +1,26 @@
+# Collection card (see docs/en/catalog.md) · Ficha de la colección (ver docs/es/catalogo.md).
+
+title = "Rover (HTN, partial order)"
+description = "Rovers que exploran Marte: toman muestras, hacen fotos y envían los datos a la base. Traducción del dominio de JSHOP2, con los problemas de la IPC 2002."
+description-en = "Rovers exploring Mars: they take samples and pictures and send the data to the lander. A translation of the JSHOP2 domain, with the problems of IPC 2002."
+authors = "Daniel Höller"
+notes = "Se usó también en la IPC 2023, con los mismos ficheros."
+notes-en = "It was also used in IPC 2023, with the same files."
+
+[origin]
+source = "IPC 2020 (HTN, orden parcial)"
+source-en = "IPC 2020 (HTN, partial order)"
+repository = "https://github.com/panda-planner-dev/ipc2020-domains"
+commit = "9e31324"
+path = "partial-order/Rover"
+# Source files: problems with wildcards are taken in natural order ({stem}: the source problem name).
+# Ficheros de origen: con comodines, los problemas van en orden natural ({stem}: nombre del problema de origen).
+domain = "domain.hddl"
+problems = "*.hddl"
+instances = 20
+
+[[errata]]
+kind = "other"  # (‡)
+files = ["domain.hddl", "p*.hddl"]
+description = "El dominio se llamaba igual que uno de sus tipos (`rover`). Se ha renombrado a `rover-htn` en el dominio y en el `(:domain …)` de los problemas. Los tipos y los planes no cambian."
+description-en = "The domain had the same name as one of its types (`rover`). It has been renamed to `rover-htn` in the domain and in the `(:domain …)` of the problems. The types and the plans do not change."

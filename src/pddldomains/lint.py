@@ -18,7 +18,9 @@ comprobaciones salen de las erratas encontradas al reunir el catálogo (ver
   ``uninitialized-function`` (una función que el dominio lee y el problema no inicializa);
 * ``shared-name`` y ``repeated-declaration``: un nombre declarado dos veces (un tipo
   repetido, un dominio que se llama como un tipo…);
-* nombres sin declarar (predicados, funciones, objetos, tipos, variables) y aridades.
+* nombres sin declarar (predicados, funciones, objetos, tipos, variables) y aridades;
+* en HDDL (jerárquico): tareas sin declarar o repetidas, métodos que descomponen una acción,
+  subtareas con identificadores repetidos o sin declarar y órdenes con ciclos.
 
 Los códigos ``val-*`` avisan de lo que VAL no lleva bien (ver ``docs/es/val.md``): problemas
 sin ``:init`` o funciones que se llaman como el dominio (fallo de segmentación),
@@ -48,6 +50,7 @@ from pddldomains.pddl import (
     PDDLStructureError,
     Problem,
     Signature,
+    TaskNetwork,
     TypedName,
     read_domain,
     read_problem,
@@ -180,6 +183,11 @@ class _Checker:
                     head[0], tuple(_variables(head[1:])), None, head.offset
                 )
         self.functions: dict[str, Signature] = {f.name: f for f in domain.functions}
+        #: Las acciones como signaturas, para las subtareas de HDDL.
+        self.actions: dict[str, Signature] = {
+            o.name: Signature(o.name, tuple(o.parameters), None, o.node.offset)
+            for o in domain.operators
+        }
         self.preferences: set[str] = set()
         self.preference_uses: list[tuple[str, int]] = []
         #: Comparaciones estrictas en restricciones (VAL las evalúa como no estrictas).
@@ -263,6 +271,33 @@ class _Checker:
                 and actual is not None
                 and not self.types.compatible(actual, parameter.type)
             ):
+                self.warn(
+                    "incompatible-type",
+                    _(
+                        "'{argument}' ({type}) en {atom}: el parámetro es de tipo {expected}",
+                        argument=to_text(argument),
+                        type=_type_text(actual),
+                        atom=to_text(node, 50),
+                        expected=_type_text(parameter.type),
+                    ),
+                    offset,
+                )
+
+    def task(
+        self,
+        node: SList,
+        signature: Signature,
+        scope: dict[str, str | tuple[str, ...]],
+        offset: int,
+    ) -> None:
+        """Una tarea con sus argumentos (en un método o en la red inicial): aridad, términos y,
+        para las variables, que su tipo encaje con el del parámetro."""
+        self.arguments(node, signature, scope, offset, _("tarea"))
+        if self.ground or not self.types.typed:
+            return  # con objetos, ya lo comprueba arguments()
+        for argument, parameter in zip(node[1:], signature.parameters, strict=False):
+            actual = scope.get(argument) if isinstance(argument, str) else None
+            if actual is not None and not self.types.compatible(actual, parameter.type):
                 self.warn(
                     "incompatible-type",
                     _(
@@ -572,6 +607,41 @@ def _duplicates(report: _Report, kind: str, names: Iterable[tuple[str, int]]) ->
             seen[name] = offset
 
 
+def _repeated_types(report: _Report, domain: Domain) -> None:
+    """Tipos declarados más de una vez: con supertipos distintos es herencia múltiple (como en
+    UM Translog); con el mismo, una declaración repetida."""
+    parents: dict[str, list[tuple[str, int]]] = {}
+    for typed in domain.types:
+        parent = _type_text(typed.type)
+        seen = parents.setdefault(typed.name, [])
+        if any(p == parent for p, _offset in seen):
+            report.add(
+                "error",
+                "repeated-declaration",
+                _("'{name}' declarado dos veces como {kind}", name=typed.name, kind=_("tipo")),
+                typed.offset,
+            )
+        seen.append((parent, typed.offset))
+    several = {
+        name: list(dict.fromkeys(p for p, _offset in seen))
+        for name, seen in parents.items()
+        if len({p for p, _offset in seen}) > 1
+    }
+    if several:
+        examples = [f"{name} ({', '.join(types)})" for name, types in list(several.items())[:3]]
+        report.add(
+            "warning",
+            "multiple-supertypes",
+            _(
+                "{count} tipos con varios supertipos (herencia múltiple, que no todas las "
+                "herramientas admiten): {examples}",
+                count=len(several),
+                examples=", ".join(examples) + (", …" if len(several) > 3 else ""),
+            ),
+            parents[next(iter(several))][1][1],
+        )
+
+
 def _shared_names(report: _Report, namespaces: Mapping[str, Iterable[tuple[str, int]]]) -> None:
     """Avisa de los nombres que aparecen en dos espacios de nombres distintos."""
     owner: dict[str, str] = {}
@@ -627,7 +697,7 @@ def lint_domain(path: Path, text: str | None = None) -> tuple[Domain | None, lis
             use.offset,
         )
     _unused_requirements(report, domain, used_requirements(uses))
-    _duplicates(report, _("tipo"), ((t.name, t.offset) for t in domain.types))
+    _repeated_types(report, domain)
     _duplicates(report, _("constante"), ((c.name, c.offset) for c in domain.constants))
     _duplicates(report, _("predicado"), ((p.name, p.offset) for p in domain.predicates))
     _duplicates(report, _("función"), ((f.name, f.offset) for f in domain.functions))
@@ -714,7 +784,8 @@ def lint_domain(path: Path, text: str | None = None) -> tuple[Domain | None, lis
             checker.formula(operator.fields[":precondition"], scope, offset)
         if ":effect" in operator.fields:
             checker.effect(operator.fields[":effect"], scope, offset)
-        elif operator.kind != "durative-action":
+        elif operator.kind != "durative-action" and not domain.hierarchical:
+            # En HTN es normal una acción sin efectos (comprobaciones, marcadores).
             report.add(
                 "warning",
                 "missing-effect",
@@ -728,7 +799,161 @@ def lint_domain(path: Path, text: str | None = None) -> tuple[Domain | None, lis
         checker.formula(
             domain.constraints, {}, domain.section_offsets.get(":constraints", 0), constraint=True
         )
+    _check_hierarchy(report, checker, domain)
     return domain, report.findings
+
+
+def _check_hierarchy(report: _Report, checker: _Checker, domain: Domain) -> None:
+    """Las tareas abstractas y los métodos de un dominio HDDL."""
+    _duplicates(report, _("tarea"), ((t.name, t.offset) for t in domain.tasks))
+    _duplicates(report, _("método"), ((m.name, m.node.offset) for m in domain.methods))
+    for task in domain.tasks:
+        for parameter in task.parameters:
+            if not parameter.name.startswith("?"):
+                report.add(
+                    "error",
+                    "malformed-variable",
+                    _(
+                        "parámetro '{name}' de '{owner}' sin '?'",
+                        name=parameter.name,
+                        owner=task.name,
+                    ),
+                    task.offset,
+                )
+            checker.check_type(parameter.type, task.offset)
+    tasks = {t.name: t for t in domain.tasks}
+    for method in domain.methods:
+        offset = method.node.offset
+        scope: dict[str, str | tuple[str, ...]] = {}
+        for parameter in method.parameters:
+            if not parameter.name.startswith("?"):
+                report.add(
+                    "error",
+                    "malformed-variable",
+                    _(
+                        "parámetro '{name}' de '{owner}' sin '?'",
+                        name=parameter.name,
+                        owner=method.name,
+                    ),
+                    offset,
+                )
+            checker.check_type(parameter.type, offset)
+            scope[parameter.name] = parameter.type
+        _duplicates(
+            report,
+            _("parámetro de '{name}'", name=method.name),
+            ((p.name, offset) for p in method.parameters),
+        )
+        if method.task is not None:
+            name = method.task[0]
+            if name in tasks:
+                checker.task(method.task, tasks[name], scope, offset)
+            elif name in checker.actions:
+                report.add(
+                    "error",
+                    "method-for-action",
+                    _(
+                        "el método '{method}' descompone '{name}', que es una acción",
+                        method=method.name,
+                        name=name,
+                    ),
+                    offset,
+                )
+            else:
+                report.add(
+                    "error",
+                    "undeclared-task",
+                    _(
+                        "tarea '{name}' sin declarar{hint}",
+                        name=name,
+                        hint=_suggest(str(name), tasks),
+                    ),
+                    offset,
+                )
+        if method.precondition is not None:
+            checker.formula(method.precondition, scope, offset)
+        _check_network(report, checker, method.network, scope, method.name)
+
+
+def _check_network(
+    report: _Report,
+    checker: _Checker,
+    network: TaskNetwork,
+    scope: dict[str, str | tuple[str, ...]],
+    owner: str,
+) -> None:
+    """Las subtareas, los órdenes y las restricciones de una red de tareas."""
+    tasks = {t.name: t for t in checker.domain.tasks}
+    ids = Counter(s.id for s in network.subtasks if s.id is not None)
+    for name, count in ids.items():
+        if count > 1:
+            report.add(
+                "error",
+                "repeated-subtask-id",
+                _(
+                    "identificador de subtarea '{name}' repetido en '{owner}'",
+                    name=name,
+                    owner=owner,
+                ),
+                network.offset,
+            )
+    for subtask in network.subtasks:
+        signature = tasks.get(subtask.name) or checker.actions.get(subtask.name)
+        if signature is None:
+            report.add(
+                "error",
+                "undeclared-task",
+                _(
+                    "tarea '{name}' sin declarar{hint}",
+                    name=subtask.name,
+                    hint=_suggest(subtask.name, [*tasks, *checker.actions]),
+                ),
+                subtask.offset,
+            )
+            for argument in subtask.task[1:]:
+                checker.term(argument, scope, subtask.offset)
+        else:
+            checker.task(subtask.task, signature, scope, subtask.offset)
+    graph: dict[str, set[str]] = {name: set() for name in ids}
+    for before, after in network.ordering:
+        for name in (before, after):
+            if name not in ids:
+                report.add(
+                    "error",
+                    "undeclared-subtask-id",
+                    _(
+                        "el orden de '{owner}' usa la subtarea '{name}', que no existe",
+                        owner=owner,
+                        name=name,
+                    ),
+                    network.offset,
+                )
+        if before in graph and after in graph:
+            graph[before].add(after)
+    if _has_cycle(graph):
+        report.add(
+            "error",
+            "ordering-cycle",
+            _("los órdenes de '{owner}' forman un ciclo", owner=owner),
+            network.offset,
+        )
+    if network.constraints is not None:
+        checker.formula(network.constraints, scope, network.offset)
+
+
+def _has_cycle(graph: Mapping[str, set[str]]) -> bool:
+    """Si un grafo dirigido tiene ciclos (por eliminación de nodos sin predecesores)."""
+    incoming = Counter(target for targets in graph.values() for target in targets)
+    pending = [node for node in graph if not incoming[node]]
+    removed = 0
+    while pending:
+        node = pending.pop()
+        removed += 1
+        for target in graph[node]:
+            incoming[target] -= 1
+            if not incoming[target]:
+                pending.append(target)
+    return removed != len(graph)
 
 
 def _unused_requirements(report: _Report, domain: Domain, used: frozenset[str]) -> None:
@@ -756,6 +981,7 @@ def _domain_namespaces(domain: Domain) -> dict[str, list[tuple[str, int]]]:
         _("un predicado"): [(p.name, p.offset) for p in domain.predicates],
         _("una función"): [(f.name, f.offset) for f in domain.functions],
         _("un operador"): [(o.name, o.node.offset) for o in domain.operators],
+        _("una tarea"): [(t.name, t.offset) for t in domain.tasks],
     }
 
 
@@ -828,10 +1054,23 @@ def lint_problem(path: Path, domain: Domain, text: str | None = None) -> list[Fi
             problem.offset,
         )
     initialized = _check_init(report, checker, problem)
-    if problem.goal is None:
+    if problem.goal is None and problem.htn is None:
         report.add("error", "missing-goal", _("el problema no tiene ':goal'"), problem.offset)
-    else:
+    elif problem.goal is not None:
         checker.formula(problem.goal, {}, problem.section_offsets.get(":goal", problem.offset))
+    if problem.htn is not None:
+        htn = problem.htn
+        scope = {p.name: p.type for p in htn.parameters}
+        checker.ground = True  # los argumentos son objetos: se comprueban sus tipos
+        _check_network(report, checker, htn, scope, ":htn")
+        checker.ground = False
+    elif domain.hierarchical:
+        report.add(
+            "warning",
+            "missing-htn",
+            _("el dominio es jerárquico y el problema no tiene red de tareas inicial (':htn')"),
+            problem.offset,
+        )
     if problem.constraints is not None:
         offset = problem.section_offsets.get(":constraints", problem.offset)
         if isinstance(problem.constraints, SList) and problem.constraints == ["and"]:

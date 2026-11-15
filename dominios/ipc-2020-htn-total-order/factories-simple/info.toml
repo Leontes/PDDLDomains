@@ -1,0 +1,21 @@
+# Collection card (see docs/en/catalog.md) · Ficha de la colección (ver docs/es/catalogo.md).
+
+title = "Factories, simple (HTN, total order)"
+description = "Construir fábricas que producen los recursos que necesitan otras fábricas."
+description-en = "Building factories that produce the resources other factories need."
+authors = "Dominik Schreiber y Malte Sönnichsen"
+authors-en = "Dominik Schreiber and Malte Sönnichsen"
+notes = "Se usó también en la IPC 2023, con los mismos ficheros. Licencia del origen: CC BY-NC-SA 4.0."
+notes-en = "It was also used in IPC 2023, with the same files. Source license: CC BY-NC-SA 4.0."
+
+[origin]
+source = "IPC 2020 (HTN, orden total)"
+source-en = "IPC 2020 (HTN, total order)"
+repository = "https://github.com/panda-planner-dev/ipc2020-domains"
+commit = "9e31324"
+path = "total-order/Factories-simple"
+# Source files: problems with wildcards are taken in natural order ({stem}: the source problem name).
+# Ficheros de origen: con comodines, los problemas van en orden natural ({stem}: nombre del problema de origen).
+domain = "domain.hddl"
+problems = "*.hddl"
+instances = 20

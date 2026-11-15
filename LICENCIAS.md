@@ -22,6 +22,10 @@ conocen y qué erratas se le han corregido.
 | `ipc-2023-classical/ricochet-robots`, `slitherlink` | [ipc2023-classical](https://github.com/ipc2023-classical) | no declarada |
 | `ipc-2023-numeric` | [ipc2023-numeric/ipc2023-dataset](https://github.com/ipc2023-numeric/ipc2023-dataset) | no declarada |
 | `smtplan` | [KCL-Planning/SMTPlan](https://github.com/KCL-Planning/SMTPlan) | no declarada |
+| `ipc-2020-htn-total-order/assembly-hierarchical`, `factories-simple`; `ipc-2023-htn-total-order/lamps`; `ipc-2023-htn-partial-order/colouring` | [IPC 2020](https://github.com/panda-planner-dev/ipc2020-domains) y [IPC 2023](https://github.com/ipc2023-htn/ipc2023-domains) (HTN) | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): sin uso comercial, y las modificaciones (las erratas corregidas) con la misma licencia |
+| `ipc-2020-htn-total-order/snake`, `ipc-2023-htn-total-order/snake` | (las mismas) | MIT |
+| el resto de `ipc-2020-htn-*` e `ipc-2023-htn-*` | (las mismas) | no declarada |
+| `hddl-2.1` | [pellierd/HDDL2.1](https://github.com/pellierd/HDDL2.1) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 Las correcciones de erratas de esos ficheros siguen las condiciones del original. Si eres
 autor de alguno de ellos y prefieres que no se redistribuya aquí, abre una incidencia y se
@@ -49,9 +53,33 @@ Si usas los generadores en una publicación, cita la colección original:
 }
 ```
 
+## Generadores de las IPC de HTN
+
+Los módulos de `src/pddldomains/generators/htn/` son traducciones a Python de los generadores
+de las IPC de HTN de 2020 ([panda-planner-dev/ipc2020-domains](https://github.com/panda-planner-dev/ipc2020-domains),
+commit `9e31324`) y 2023 ([ipc2023-htn/ipc2023-domains](https://github.com/ipc2023-htn/ipc2023-domains),
+commit `46a5665`), cada uno con la atribución de sus autores en su cabecera:
+
+| Módulo | Original | Licencia |
+|--------|----------|----------|
+| `snake.py` | `pbgenerator.rb` y `generate_combinatorial_problem.py`, de Mauricio Cecilio Magnaguagno | MIT |
+| `barman.py`, `childsnack.py`, `depots.py`, `minecraft.py`, `rover.py`, `sharpsat.py`, `ultralight.py`, `woodworking.py` | los generadores de Barman-BDI, Childsnack, Depots, Minecraft-Player, Rover-GTOHP, SharpSAT, Ultralight-Cockpit y Woodworking | no declarada |
+
+Como con el de parking, las traducciones de generadores sin licencia declarada se incluyen con
+esta atribución y se retirarían si sus autores lo pidieran. Los ficheros de
+`tests/datos/htn/` son salidas de los originales, que los tests usan para comprobar las
+traducciones.
+
+Los demás generadores de esas IPC no se han traducido, porque su licencia no lo permite sin
+cambiar la del repositorio: Transport de orden parcial (GPLv3), Factories-simple, Lamps y
+Colouring (CC BY-NC-SA 4.0) y los traductores de Blocksworld (de la Universidad de Friburgo,
+solo para uso no comercial). `scripts/build_generators.sh` los descarga y compila en `tools/`
+y `pddldomains generate` los ejecuta desde allí.
+
 ## Herramientas que se descargan aparte
 
-`scripts/build_val.sh` y `scripts/build_generators.sh` descargan y compilan en `tools/`,
-que no forma parte del repositorio, [VAL](https://github.com/KCL-Planning/VAL)
-(BSD-3-Clause), pddl-generators y los generadores de los dominios de la IPC 2023, cada uno con
-sus propias condiciones.
+`scripts/build_val.sh`, `scripts/build_panda.sh` y `scripts/build_generators.sh` descargan y
+compilan en `tools/`, que no forma parte del repositorio, [VAL](https://github.com/KCL-Planning/VAL)
+(BSD-3-Clause), [pandaPIparser](https://github.com/panda-planner-dev/pandaPIparser)
+(BSD-3-Clause), pddl-generators, los generadores de los dominios de la IPC 2023 y los de las IPC
+de HTN que no están traducidos, cada uno con sus propias condiciones.

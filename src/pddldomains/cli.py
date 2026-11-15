@@ -34,6 +34,7 @@ from typing import Any
 from pddldomains import __version__
 from pddldomains.analysis import Analyzer
 from pddldomains.catalog import (
+    ROOT,
     Catalog,
     CatalogError,
     Collection,
@@ -52,6 +53,7 @@ from pddldomains.datasets import (
     to_csv,
     to_json,
     to_lines,
+    wants_hierarchical,
 )
 from pddldomains.features import LEVELS, TAGS, level_reasons, parse_level
 from pddldomains.i18n import ENV_VAR, LANGUAGES, _, localized
@@ -179,6 +181,15 @@ def add_filters(parser: argparse.ArgumentParser) -> None:
     group.add_argument("--max-kb", type=float, metavar="KB", help=_("tamaño máximo del problema"))
     group.add_argument("--with-plan", action="store_true", help=_("solo con plan de referencia"))
     group.add_argument(
+        "--hierarchical",
+        action="store_true",
+        help=_(
+            "incluye también los problemas jerárquicos (HDDL), que sin esta opción solo entran "
+            "con --type hierarchical, total-order o partial-order, --requirement :hierarchy o "
+            "--collection"
+        ),
+    )
+    group.add_argument(
         "--per-collection",
         type=int,
         metavar="N",
@@ -207,6 +218,7 @@ _FILTER_KEYS = {
     "max_objects": "max-objects",
     "max_kb": "max-kb",
     "with_plan": "with-plan",
+    "hierarchical": "hierarchical",
     "per_collection": "per-collection",
     "order": "order",
     "seed": "seed",
@@ -301,6 +313,14 @@ def build_parser() -> argparse.ArgumentParser:
         help=_("enumera las definiciones de datasets/"),
     )
 
+    commands.add_parser(
+        "tools",
+        help=_(
+            "las herramientas externas (VAL, pandaPIparser, generadores): si están y cómo "
+            "conseguirlas"
+        ),
+    )
+
     index = commands.add_parser(
         "index", help=_("regenera el índice del catálogo (dominios/INDEX.md e INDICE.md)")
     )
@@ -311,8 +331,9 @@ def build_parser() -> argparse.ArgumentParser:
         help=_("revisa dominios y problemas"),
         description=_(
             "Revisa colecciones del catálogo (por identificador), problemas "
-            "(<colección>/<problema>) o rutas: un directorio con domain.pddl y problemas, un "
-            "dominio o un problema (con --domain o con el domain.pddl de su directorio). Sin "
+            "(<colección>/<problema>) o rutas: un directorio con domain.pddl (o domain.hddl) y "
+            "problemas, un dominio o un problema (con --domain o con el dominio de su "
+            "directorio). Sin "
             "objetivos, revisa todo el catálogo."
         ),
     )
@@ -525,6 +546,17 @@ def cmd_list(args: argparse.Namespace) -> int:
                 problems=total,
             )
         )
+        if not wants_hierarchical(selection):
+            everything = build_dataset({"select": [{**selection, "hierarchical": True}]}, catalog)
+            hidden = len({e.task.collection for e in everything.entries} - set(counts))
+            if hidden:
+                print(
+                    _(
+                        "(y {count} colecciones jerárquicas, en HDDL: --type hierarchical o "
+                        "--hierarchical)",
+                        count=hidden,
+                    )
+                )
     return 0
 
 
@@ -586,6 +618,16 @@ def cmd_info(args: argparse.Namespace) -> int:
             functions=analysis.functions,
         )
     )
+    hierarchical = "hierarchical" in analysis.tags
+    if hierarchical:
+        print(
+            "  "
+            + _(
+                "Tareas abstractas: {tasks}, métodos: {methods}",
+                tasks=analysis.abstract_tasks,
+                methods=analysis.methods,
+            )
+        )
     for errata in info.get("errata", []):
         mark = "*" if errata.get("kind") == "requirements" else "‡"
         files = ", ".join(errata.get("files", []))
@@ -600,16 +642,18 @@ def cmd_info(args: argparse.Namespace) -> int:
         )
     for error in analysis.errors:
         print(f"  ERROR: {error}")
+    network = f" {_('TAREAS'):>7}" if hierarchical else ""
     print(
-        f"\n  {_('PROBLEMA'):10} {'KB':>7} {_('OBJETOS'):>8} {'INIT':>7} {_('OBJETIVOS'):>9}  "
-        f"{_('PLAN')}"
+        f"\n  {_('PROBLEMA'):10} {'KB':>7} {_('OBJETOS'):>8} {'INIT':>7} {_('OBJETIVOS'):>9}"
+        f"{network}  {_('PLAN')}"
     )
     for task in collection.tasks:
         stats = analysis.task(task.name)
         plan = _("sí") if task.plan else ""
+        tasks = f" {stats.network:7}" if hierarchical else ""
         print(
             f"  {task.name:10} {stats.size / 1024:7.1f} {stats.objects:8} {stats.init:7} "
-            f"{stats.goals:9}  {plan}"
+            f"{stats.goals:9}{tasks}  {plan}"
         )
     return 0
 
@@ -632,13 +676,24 @@ def cmd_levels(args: argparse.Namespace) -> int:
         f"{_('NIVEL'):14} {_('COLECCIONES'):>11} {_('PROBLEMAS'):>9}  {_('HASTA AQUÍ'):>10}  "
         f"{_('AÑADE')}"
     )
+    flat = [a for a in analyses.values() if "hierarchical" not in a.tags]
     cumulative = 0
     for level in LEVELS:
-        collections = sum(1 for a in analyses.values() if a.level == level.number)
-        problems = sum(1 for a in analyses.values() for t in a.tasks if t.level == level.number)
+        collections = sum(1 for a in flat if a.level == level.number)
+        problems = sum(1 for a in flat for t in a.tasks if t.level == level.number)
         cumulative += problems
         name = f"{level.number} {level.name}"
         print(f"{name:14} {collections:11} {problems:9}  {cumulative:10}  {_(level.description)}")
+    hierarchical = len(analyses) - len(flat)
+    if hierarchical:
+        print(
+            "\n"
+            + _(
+                "Sin contar {count} colecciones jerárquicas (HDDL), que van aparte: --type "
+                "hierarchical en list y dataset.",
+                count=hierarchical,
+            )
+        )
     return 0
 
 
@@ -779,7 +834,7 @@ def _sibling_domain(problem: Path) -> Path:
     own = problem.with_name(f"domain-{problem.name}")
     if own.exists():
         return own
-    shared = problem.with_name("domain.pddl")
+    shared = problem.with_name(f"domain{problem.suffix}")  # domain.pddl o domain.hddl
     if shared.exists():
         return shared
     raise CatalogError(_("no se encuentra el dominio de {path}: use --domain", path=problem))
@@ -885,7 +940,8 @@ def cmd_validate(args: argparse.Namespace) -> int:
         )
         value = " " + _("(valor {value:g})", value=result.value) if result.value is not None else ""
         detail = "" if result.valid else f": {result.message}"
-        print(f"{plan}: {verdicts[result.verdict]}{value}{detail}")
+        tools = {"pandaPIparser": " [pandaPIparser]", "internal": " " + _("[verificador interno]")}
+        print(f"{plan}: {verdicts[result.verdict]}{value}{tools.get(result.tool, '')}{detail}")
         if result.violated:
             print("  " + _("preferencias violadas: {names}", names=" ".join(result.violated)))
         if args.verbose:
@@ -1058,6 +1114,52 @@ def cmd_sources(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_tools(args: argparse.Namespace) -> int:
+    """``tools``: las herramientas externas que hay en esta instalación y cómo conseguir las
+    que faltan. Sale con 0 si están todas y con 1 si falta alguna."""
+    from pddldomains.generators import GENERATORS
+    from pddldomains.val import find_tool
+
+    def where(path: Path) -> str:
+        return str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
+
+    missing = 0
+    rows = []
+    for name, purpose, script in (
+        ("Validate", _("valida planes PDDL (VAL)"), "scripts/build_val.sh"),
+        ("Parser", _("comprueba la sintaxis de PDDL (VAL)"), "scripts/build_val.sh"),
+        ("pandaPIparser", _("valida planes jerárquicos (HTN)"), "scripts/build_panda.sh"),
+    ):
+        path = find_tool(name)
+        missing += path is None
+        rows.append((name, where(path) if path else _("falta: {script}", script=script), purpose))
+    width = max(len(row[1]) for row in rows)
+    for name, state, purpose in rows:
+        print(f"{name:<15}{state:<{width + 2}}{purpose}")
+    external = [g for g in GENERATORS.values() if g.origin not in ("own", "ported")]
+    unavailable = [(g.name, g.unavailable()) for g in external if g.unavailable()]
+    missing += len(unavailable)
+    print(
+        _(
+            "Generadores externos: {ready} de {total} disponibles",
+            ready=len(external) - len(unavailable),
+            total=len(external),
+        )
+    )
+    for name, reason in unavailable:
+        print(f"  {name}: {reason}")
+    if find_tool("pandaPIparser") is None:
+        print(_("Sin pandaPIparser, los planes jerárquicos se validan con el verificador interno."))
+    if missing:
+        print(
+            _(
+                "Para instalar lo que falta del sistema y compilarlo todo: "
+                "scripts/install_deps.sh --build"
+            )
+        )
+    return 1 if missing else 0
+
+
 _COMMANDS = {
     "list": cmd_list,
     "info": cmd_info,
@@ -1069,6 +1171,7 @@ _COMMANDS = {
     "validate": cmd_validate,
     "sources": cmd_sources,
     "trace": cmd_trace,
+    "tools": cmd_tools,
 }
 
 

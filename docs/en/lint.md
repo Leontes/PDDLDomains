@@ -62,8 +62,11 @@ the original files (`tests/test_sources.py`):
 | `undeclared-preference` | error | `is-violated` of a preference that does not exist |
 | `incompatible-type` | warning | an object in `:init` whose type does not fit the predicate's |
 | `repeated-fact` | warning | the same fact twice in `:init` |
-| `missing-goal` | error | a problem without `:goal` |
-| `missing-effect` | warning | an action without `:effect` |
+| `missing-goal` | error | a problem without `:goal` (nor an initial task network) |
+| `missing-effect` | warning | an action without `:effect` (except in hierarchical domains, where it is normal) |
+| `undeclared-task`, `method-for-action`, `repeated-subtask-id`, `undeclared-subtask-id`, `ordering-cycle`, `invalid-method`, `invalid-network` | error | HDDL tasks, methods and task networks (see [htn.md](htn.md#checks)) |
+| `missing-htn` | warning | a problem without an initial network for a hierarchical domain |
+| `multiple-supertypes` | warning | types declared with several supertypes (multiple inheritance); a type declared twice with the same supertype is `repeated-declaration` |
 | `invalid-formula`, `invalid-effect`, `invalid-expression`, `invalid-term`, `invalid-fact`, `invalid-value`, `invalid-declaration`, `invalid-field`, `missing-field-value`, `invalid-parameters`, `unnamed-operator`, `invalid-derived`, `invalid-metric`, `invalid-domain`, `invalid-type`, `dash-without-type` | error | malformed constructs |
 | `unused-requirement` | info | a declared requirement that is not used |
 

@@ -1,0 +1,33 @@
+# Collection card (see docs/en/catalog.md) · Ficha de la colección (ver docs/es/catalogo.md).
+
+title = "Satellite (HTN, partial order)"
+description = "Satélites que orientan y calibran sus instrumentos para tomar imágenes."
+description-en = "Satellites that point and calibrate their instruments to take images."
+authors = "Bernd Schattenberg (adaptado por Gregor Behnke)"
+authors-en = "Bernd Schattenberg (adapted by Gregor Behnke)"
+notes = "Se usó también en la IPC 2023, con los mismos ficheros."
+notes-en = "It was also used in IPC 2023, with the same files."
+
+[origin]
+source = "IPC 2020 (HTN, orden parcial)"
+source-en = "IPC 2020 (HTN, partial order)"
+repository = "https://github.com/panda-planner-dev/ipc2020-domains"
+commit = "9e31324"
+path = "partial-order/Satellite"
+# Source files: problems with wildcards are taken in natural order ({stem}: the source problem name).
+# Ficheros de origen: con comodines, los problemas van en orden natural ({stem}: nombre del problema de origen).
+domain = "domain.hddl"
+problems = "*.hddl"
+instances = 25
+
+[[errata]]
+kind = "requirements"  # (*)
+files = ["domain.hddl"]
+description = "Usa la igualdad (`=`) sin declarar `:equality`. Se ha añadido."
+description-en = "It uses equality (`=`) without declaring `:equality`. It has been added."
+
+[[errata]]
+kind = "other"  # (‡)
+files = ["domain.hddl", "p*.hddl"]
+description = "El dominio se llamaba igual que un objeto de algunos problemas (`satellite2`). Se ha renombrado a `satellite-htn` en el dominio y en el `(:domain …)` de los problemas. Los objetos y los planes no cambian."
+description-en = "The domain had the same name as an object of some problems (`satellite2`). It has been renamed to `satellite-htn` in the domain and in the `(:domain …)` of the problems. The objects and the plans do not change."

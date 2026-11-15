@@ -21,6 +21,11 @@ Desde Python, `pddldomains.val.validate(dominio, problema, plan)` devuelve un `V
 con `verdict` (`valid`, `invalid` o `error`), `message`, `value` ("Final value") y
 `violated` (las preferencias violadas).
 
+VAL no entiende HDDL. Con un dominio jerárquico (`.hddl`), `validate` y `lint --val` usan
+pandaPIparser (`scripts/build_panda.sh`), el verificador de las IPC HTN, o, si no está
+compilado, el verificador interno; `ValResult.tool` dice cuál. Ver
+[htn.md](htn.md#validación-de-planes).
+
 ## El veredicto se lee del texto
 
 El código de salida de VAL **no es fiable**: sale con 1 si el plan no es válido, pero con 0

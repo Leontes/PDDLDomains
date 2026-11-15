@@ -97,13 +97,19 @@ def _origin(generator: Generator) -> str:
 
 
 def _list(catalog: Catalog) -> int:
-    print(f"{_('GENERADOR'):20} {_('ORIGEN'):16} {_('COLECCIÓN'):45} {_('DESCRIPCIÓN')}")
+    width = max(len(name) for name in GENERATORS)
+    print(f"{_('GENERADOR'):{width}} {_('ORIGEN'):16} {_('COLECCIÓN'):45} {_('DESCRIPCIÓN')}")
     for generator in GENERATORS.values():
         reason = generator.unavailable()
         state = "  [" + _("no disponible: {reason}", reason=reason) + "]" if reason else ""
-        collection = generator.collection or _("(cualquier clásica)")
+        if generator.collection:
+            collection = generator.collection
+        elif generator.name == "htn-walk":
+            collection = _("(cualquier jerárquica)")
+        else:
+            collection = _("(cualquier clásica)")
         print(
-            f"{generator.name:20} {_origin(generator):16} {collection:45} "
+            f"{generator.name:{width}} {_origin(generator):16} {collection:45} "
             f"{_(generator.description)}{state}"
         )
     return 0
@@ -216,7 +222,12 @@ def _generate(args: argparse.Namespace, catalog: Catalog) -> int:
     if output.exists() and any(output.iterdir()):
         if not args.force:
             raise GeneratorError(_("{path} no está vacío (use --force para vaciarlo)", path=output))
-        for old in (*output.glob("*.pddl"), *output.glob("*.plan"), *output.glob(MANIFEST)):
+        for old in (
+            *output.glob("*.pddl"),
+            *output.glob("*.hddl"),
+            *output.glob("*.plan"),
+            *output.glob(MANIFEST),
+        ):
             old.unlink()
     output.mkdir(parents=True, exist_ok=True)
     combinations = [
@@ -248,19 +259,20 @@ def _generate(args: argparse.Namespace, catalog: Catalog) -> int:
         name = f"{generator.name}-{label}-s{seed}"
         result = generator.generate(resolved, seed, name, collection)
         domain = result.domain or collection.domain_files()[0]
+        suffix = domain.suffix  # .hddl en las colecciones jerárquicas
         per_problem = len(collection.domain_files()) > 1
         if per_problem:
-            shutil.copy2(domain, output / f"domain-{label}.pddl")
+            shutil.copy2(domain, output / f"domain-{label}{suffix}")
         elif shared_domain is None:
             shared_domain = domain
-            shutil.copy2(domain, output / "domain.pddl")
-        (output / f"{label}.pddl").write_text(result.problem, encoding="utf-8")
+            shutil.copy2(domain, output / f"domain{suffix}")
+        (output / f"{label}{suffix}").write_text(result.problem, encoding="utf-8")
         if result.plan:
             (output / f"{label}.plan").write_text(result.plan, encoding="utf-8")
         manifest["collection"] = collection.id
         manifest["problems"].append(
             {
-                "file": f"{label}.pddl",
+                "file": f"{label}{suffix}",
                 "name": name,
                 "seed": seed,
                 "params": resolved,
@@ -269,7 +281,7 @@ def _generate(args: argparse.Namespace, catalog: Catalog) -> int:
             }
         )
         values = ", ".join(f"{k}={v}" for k, v in resolved.items())
-        print(f"  {label}.pddl  {values}", file=sys.stderr)
+        print(f"  {label}{suffix}  {values}", file=sys.stderr)
     (output / MANIFEST).write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
@@ -292,12 +304,14 @@ def _check(output: Path, manifest: dict[str, Any]) -> int:
     findings: list[Finding] = []
     invalid = 0
     validated = 0
-    has_val = find_tool("Validate") is not None
+    hierarchical = any(e["file"].endswith(".hddl") for e in manifest["problems"])
+    # Los planes jerárquicos se validan siempre: con pandaPIparser o con el verificador interno.
+    has_val = hierarchical or find_tool("Validate") is not None
     domains = {}
     for entry in manifest["problems"]:
         problem = output / entry["file"]
-        own = output / f"domain-{problem.stem}.pddl"
-        domain_path = own if own.exists() else output / "domain.pddl"
+        own = output / f"domain-{problem.stem}{problem.suffix}"
+        domain_path = own if own.exists() else output / f"domain{problem.suffix}"
         if domain_path not in domains:
             domains[domain_path] = lint_domain(domain_path)[0]
         domain = domains[domain_path]
@@ -310,8 +324,9 @@ def _check(output: Path, manifest: dict[str, Any]) -> int:
                 invalid += 1
                 print(
                     _(
-                        "{name}: el plan generado NO es válido para VAL: {message}",
+                        "{name}: el plan generado NO es válido para {validator}: {message}",
                         name=problem.name,
+                        validator=_validator(result.tool),
                         message=result.message,
                     )
                 )
@@ -327,7 +342,13 @@ def _check(output: Path, manifest: dict[str, Any]) -> int:
         line += _(
             "; planes: {valid} de {total} válidos", valid=validated - invalid, total=validated
         )
+        if hierarchical and find_tool("pandaPIparser") is None:
+            line += " " + _("(con el verificador interno: pandaPIparser no está compilado)")
     elif any(e["plan"] for e in manifest["problems"]) and not has_val:
         line += _("; planes sin validar (VAL no está compilado)")
     print(line, file=sys.stderr)
     return 1 if counts["error"] or invalid else 0
+
+
+def _validator(tool: str) -> str:
+    return _("el verificador interno") if tool == "internal" else tool

@@ -1,0 +1,38 @@
+# Collection card (see docs/en/catalog.md) · Ficha de la colección (ver docs/es/catalogo.md).
+
+title = "Ultralight Cockpit (HTN, partial order)"
+description = "Los procedimientos de vuelo desde la cabina de un avión ultraligero: despegue, crucero, aterrizaje y emergencias."
+description-en = "Flight procedures from the cockpit of an ultralight aircraft: take-off, cruise, landing and emergencies."
+authors = "Jane Jean Kiam"
+notes = "El dominio es `UL_domain-type-fix.hddl`, que los organizadores recomiendan usar en lugar del de la competición (`UL_domain.hddl`): corrige el tipo de un parámetro de `m_keep_engine_cut_off_mixture`, que todos los planificadores de la IPC interpretaban así. Los cinco problemas sin solución del origen no se usaron en la IPC 2023 y no están en el catálogo."
+notes-en = "The domain is `UL_domain-type-fix.hddl`, which the organizers recommend instead of the competition one (`UL_domain.hddl`): it fixes the type of a parameter of `m_keep_engine_cut_off_mixture`, which is how every IPC planner interpreted it. The five unsolvable problems of the source were not used in IPC 2023 and are not in the catalog."
+
+[origin]
+source = "IPC 2023 (HTN, orden parcial)"
+source-en = "IPC 2023 (HTN, partial order)"
+repository = "https://github.com/ipc2023-htn/ipc2023-domains"
+commit = "46a5665"
+path = "partial-order/Ultralight-Cockpit"
+# Source files: problems with wildcards are taken in natural order ({stem}: the source problem name).
+# Ficheros de origen: con comodines, los problemas van en orden natural ({stem}: nombre del problema de origen).
+domain = "UL_domain-type-fix.hddl"
+problems = "pfile*.hddl"
+instances = 29
+
+[[errata]]
+kind = "other"  # (‡)
+files = ["domain.hddl"]
+description = "Un guion pegado al tipo en los parámetros de un método (`?headingCondition -HeadingCondition`). Se ha separado."
+description-en = "A dash glued to the type in the parameters of a method (`?headingCondition -HeadingCondition`). It has been separated."
+
+[[errata]]
+kind = "other"  # (‡)
+files = ["p*.hddl"]
+description = "Los problemas decían ser del dominio `lowfuel`, pero el dominio se llama `UL_domain`. Se ha cambiado `(:domain lowfuel)` por `(:domain UL_domain)`."
+description-en = "The problems claimed to be for domain `lowfuel`, but the domain is named `UL_domain`. `(:domain lowfuel)` has been changed to `(:domain UL_domain)`."
+
+[[errata]]
+kind = "other"  # (‡)
+files = ["domain.hddl", "p*.hddl"]
+description = "Los objetos se llamaban como sus tipos salvo por las mayúsculas (el objeto `engine` es de tipo `Engine`): en HDDL son nombres distintos, pero no para las herramientas que no distinguen mayúsculas. Todos los tipos llevan ahora el prefijo `t_` (`t_Engine`), como los predicados llevan `p_` y los métodos `m_`. Los objetos, las tareas, los métodos y los planes no cambian."
+description-en = "The objects were named like their types except for case (object `engine` is of type `Engine`): different names in HDDL, but not for tools that ignore case. All types now have the prefix `t_` (`t_Engine`), as predicates have `p_` and methods `m_`. The objects, tasks, methods and plans do not change."

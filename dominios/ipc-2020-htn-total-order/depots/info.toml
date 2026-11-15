@@ -1,0 +1,27 @@
+# Collection card (see docs/en/catalog.md) · Ficha de la colección (ver docs/es/catalogo.md).
+
+title = "Depots (HTN, total order)"
+description = "Logística con camiones y grúas que mueven cajas entre depósitos y distribuidores."
+description-en = "Logistics with trucks and hoists that move crates between depots and distributors."
+authors = "Humbert Fiorino, Abdeldjalil Ramoul y Damien Pellier"
+authors-en = "Humbert Fiorino, Abdeldjalil Ramoul and Damien Pellier"
+notes = "Se usó también en la IPC 2023, con los mismos ficheros."
+notes-en = "It was also used in IPC 2023, with the same files."
+
+[origin]
+source = "IPC 2020 (HTN, orden total)"
+source-en = "IPC 2020 (HTN, total order)"
+repository = "https://github.com/panda-planner-dev/ipc2020-domains"
+commit = "9e31324"
+path = "total-order/Depots"
+# Source files: problems with wildcards are taken in natural order ({stem}: the source problem name).
+# Ficheros de origen: con comodines, los problemas van en orden natural ({stem}: nombre del problema de origen).
+domain = "domain.hddl"
+problems = "*.hddl"
+instances = 30
+
+[[errata]]
+kind = "other"  # (‡)
+files = ["domain.hddl", "p*.hddl"]
+description = "El dominio se llamaba igual que uno de sus tipos (`Depot`). Se ha renombrado a `depots`, como la colección, en el dominio y en el `(:domain …)` de los problemas. Los tipos y los planes no cambian."
+description-en = "The domain had the same name as one of its types (`Depot`). It has been renamed to `depots`, like the collection, in the domain and in the `(:domain …)` of the problems. The types and the plans do not change."

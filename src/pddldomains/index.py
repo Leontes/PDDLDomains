@@ -76,6 +76,8 @@ def render_index(catalog: Catalog, analyses: dict[str, CollectionAnalysis], lang
     for tag, description in TAGS.items():
         if by_tag[tag]:
             lines.append(f"| `{tag}` | {by_tag[tag]} | {problems_by_tag[tag]} | {t(description)} |")
+    flat = [c for c in collections if "hierarchical" not in analyses[c.id].tags]
+    hierarchical = [c for c in collections if "hierarchical" in analyses[c.id].tags]
     lines += [
         "",
         "## " + t("Por versión de PDDL"),
@@ -83,7 +85,7 @@ def render_index(catalog: Catalog, analyses: dict[str, CollectionAnalysis], lang
         t(
             "Cada colección está en el nivel más alto de lo que usa (ver `pddldomains levels`). "
             "Un planificador que llega al nivel N tiene que poder con los niveles 1 a N: "
-            "`pddldomains dataset --max-level N`."
+            "`pddldomains dataset --max-level N`. Las colecciones jerárquicas van aparte."
         ),
         "",
         "| "
@@ -102,9 +104,9 @@ def render_index(catalog: Catalog, analyses: dict[str, CollectionAnalysis], lang
     ]
     cumulative = 0
     for level in LEVELS:
-        members = [c for c in collections if analyses[c.id].level == level.number]
+        members = [c for c in flat if analyses[c.id].level == level.number]
         in_level = sum(
-            1 for c in collections for task in analyses[c.id].tasks if task.level == level.number
+            1 for c in flat for task in analyses[c.id].tasks if task.level == level.number
         )
         cumulative += in_level
         lines.append(
@@ -112,10 +114,26 @@ def render_index(catalog: Catalog, analyses: dict[str, CollectionAnalysis], lang
             f"{in_level} | {cumulative} |"
         )
     for level in LEVELS:
-        members = [c for c in collections if analyses[c.id].level == level.number]
+        members = [c for c in flat if analyses[c.id].level == level.number]
         if members:
             links = ", ".join(f"[{c.id}]({c.id}/info.toml)" for c in members)
             lines += ["", f"**{level.number} · {level.name}**: {links}"]
+    if hierarchical:
+        lines += [
+            "",
+            "## " + t("Jerárquicas (HTN)"),
+            "",
+            t(
+                "En HDDL (`domain.hddl`, `pNN.hddl`): las selecciones solo las incluyen si se "
+                "piden (`pddldomains dataset --type hierarchical`). Por el orden de sus redes de "
+                "tareas:"
+            ),
+        ]
+        for tag in ("total-order", "partial-order"):
+            members = [c for c in hierarchical if tag in analyses[c.id].tags]
+            if members:
+                links = ", ".join(f"[{c.id}]({c.id}/info.toml)" for c in members)
+                lines += ["", f"**`{tag}`**: {links}"]
     origins: dict[str, list[str]] = {}
     for collection in collections:
         origins.setdefault(collection.origin, []).append(collection.id)

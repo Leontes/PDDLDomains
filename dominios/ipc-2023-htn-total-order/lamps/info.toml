@@ -1,0 +1,26 @@
+# Collection card (see docs/en/catalog.md) · Ficha de la colección (ver docs/es/catalogo.md).
+
+title = "Lamps (HTN, total order)"
+description = "El juego Lights Out: pulsar lámparas de una cuadrícula, que cambian de estado con sus vecinas, hasta apagarlas todas."
+description-en = "The Lights Out game: pressing lamps of a grid, which change state together with their neighbours, until all are off."
+authors = "Gregor Behnke"
+notes = "Licencia del origen: CC BY-NC-SA 4.0."
+notes-en = "Source license: CC BY-NC-SA 4.0."
+
+[origin]
+source = "IPC 2023 (HTN, orden total)"
+source-en = "IPC 2023 (HTN, total order)"
+repository = "https://github.com/ipc2023-htn/ipc2023-domains"
+commit = "46a5665"
+path = "total-order/Lamps"
+# Source files: problems with wildcards are taken in natural order ({stem}: the source problem name).
+# Ficheros de origen: con comodines, los problemas van en orden natural ({stem}: nombre del problema de origen).
+domain = "domain.hddl"
+problems = "pfile*.pddl"
+instances = 30
+
+[[errata]]
+kind = "requirements"  # (*)
+files = ["domain.hddl"]
+description = "Usa negaciones y precondiciones en los métodos sin declarar `:negative-preconditions` ni `:method-preconditions`. Se han añadido."
+description-en = "It uses negations and method preconditions without declaring `:negative-preconditions` or `:method-preconditions`. They have been added."

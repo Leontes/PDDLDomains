@@ -38,6 +38,7 @@ order. A selection accepts:
 | `problems` | problem names, with wildcards (`"p0*"`) |
 | `min-objects`, `max-objects`, `max-kb` | size of each problem |
 | `with-plan` | only problems with a reference plan |
+| `hierarchical` | `true` to include hierarchical (HDDL) problems and `false` to exclude them; without the key, they only enter when the selection asks for them (see below) |
 | `per-collection` | at most this many problems per collection… |
 | `order` | …in this order: `first` (natural, default), `smallest` or `random` |
 | `seed` | seed of the random order (the same dataset every time) |
@@ -60,6 +61,14 @@ For "this **or** that", use two `[[select]]` blocks (see `datasets/pddl3.toml`).
 | `temporal` | five random temporal problems (fixed seed) per collection, without PDDL 3 or PDDL+ |
 | `pddl3` | five problems with preferences or constraints per collection |
 | `with-plans` | the problems with a reference plan |
+| `htn-smoke-test` | the smallest problem of each hierarchical collection |
+| `htn-total-order`, `htn-partial-order` | the five smallest problems of each total / partial-order HTN collection (without HDDL 2.1) |
+
+A classical planner cannot solve a hierarchical (HTN) problem, so a selection only includes
+one when it asks for it: with a hierarchical type in `types` (`hierarchical`, `total-order`
+or `partial-order`), with `:hierarchy` in `requirements`, by choosing collections with
+`collections`, or with `hierarchical = true` (`--hierarchical` on the command line). That is
+why `smoke-test` or `by-level` have no HTN problems. See [htn.md](htn.md).
 
 ## Command line
 
@@ -74,6 +83,8 @@ pddldomains dataset by-level --type temporal         # filters narrow the defini
 pddldomains dataset by-level --export salidas/by-level            # copy
 pddldomains dataset by-level --export salidas/by-level --link     # symbolic links
 pddldomains list --type preferences                  # the collections that match the filter
+pddldomains dataset --type total-order --per-collection 3   # HTN problems
+pddldomains list --hierarchical                      # all of them, hierarchical ones too
 ```
 
 When exporting, each group goes to `<destination>/<group>/` in the catalog format (domain,

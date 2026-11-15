@@ -4,7 +4,7 @@
 
 [English version](INDEX.md)
 
-41 colecciones, 737 problemas y 100 planes de referencia.
+81 colecciones, 1475 problemas y 100 planes de referencia.
 Los tipos se deducen de lo que usa cada dominio con sus problemas (no de lo que declaran); ver `pddldomains types` y `docs/es/catalogo.md`. Las erratas corregidas están en la ficha (`info.toml`) de cada colección.
 
 ## Por tipo
@@ -15,18 +15,21 @@ Los tipos se deducen de lo que usa cada dominio con sus problemas (no de lo que 
 | `strips` | 15 | 300 | clásico solo con STRIPS (y tipos) |
 | `adl` | 8 | 160 | clásico con negación, disyunción, igualdad, cuantificadores o efectos condicionales |
 | `costs` | 16 | 320 | costes de acción (:action-costs) sin más números |
-| `numeric` | 16 | 237 | fluentes numéricos (PDDL 2.1) |
-| `temporal` | 14 | 207 | acciones durativas (PDDL 2.1) |
+| `numeric` | 18 | 239 | fluentes numéricos (PDDL 2.1) |
+| `temporal` | 16 | 209 | acciones durativas (PDDL 2.1) |
 | `continuous` | 5 | 35 | efectos continuos en acciones durativas |
 | `derived` | 1 | 20 | predicados derivados (PDDL 2.2) |
-| `til` | 1 | 20 | literales iniciales temporizados (PDDL 2.2) |
+| `til` | 2 | 21 | literales iniciales temporizados (PDDL 2.2) |
 | `preferences` | 6 | 118 | preferencias (PDDL 3) |
 | `constraints` | 7 | 137 | restricciones de trayectoria (PDDL 3) |
 | `pddlplus` | 2 | 18 | procesos y eventos (PDDL+) |
+| `hierarchical` | 40 | 738 | jerárquico (HTN, en HDDL): tareas abstractas que se descomponen con métodos |
+| `total-order` | 27 | 522 | jerárquico de orden total: las subtareas de cada red van en secuencia |
+| `partial-order` | 13 | 216 | jerárquico de orden parcial: alguna red deja subtareas sin ordenar |
 
 ## Por versión de PDDL
 
-Cada colección está en el nivel más alto de lo que usa (ver `pddldomains levels`). Un planificador que llega al nivel N tiene que poder con los niveles 1 a N: `pddldomains dataset --max-level N`.
+Cada colección está en el nivel más alto de lo que usa (ver `pddldomains levels`). Un planificador que llega al nivel N tiene que poder con los niveles 1 a N: `pddldomains dataset --max-level N`. Las colecciones jerárquicas van aparte.
 
 | Nivel | Versión | Añade | Colecciones | Problemas | Hasta aquí |
 |------:|---------|-------|------------:|----------:|-----------:|
@@ -48,6 +51,21 @@ Cada colección está en el nivel más alto de lo que usa (ver `pddldomains leve
 **5 · PDDL 3**: [ipc-2006/pathways-preferences-complex](ipc-2006/pathways-preferences-complex/info.toml), [ipc-2006/pipesworld-preferences-complex](ipc-2006/pipesworld-preferences-complex/info.toml), [ipc-2006/storage-preferences-complex](ipc-2006/storage-preferences-complex/info.toml), [ipc-2006/storage-preferences-qualitative](ipc-2006/storage-preferences-qualitative/info.toml), [ipc-2006/tpp-preferences-complex](ipc-2006/tpp-preferences-complex/info.toml), [ipc-2006/trucks-preferences-complex](ipc-2006/trucks-preferences-complex/info.toml), [ipc-2006/trucks-time-constraints](ipc-2006/trucks-time-constraints/info.toml)
 
 **6 · PDDL+**: [smtplan/car-nodrag](smtplan/car-nodrag/info.toml), [smtplan/generator-events](smtplan/generator-events/info.toml)
+
+## Jerárquicas (HTN)
+
+En HDDL (`domain.hddl`, `pNN.hddl`): las selecciones solo las incluyen si se piden (`pddldomains dataset --type hierarchical`). Por el orden de sus redes de tareas:
+
+**`total-order`**: [ipc-2020-htn-total-order/assembly-hierarchical](ipc-2020-htn-total-order/assembly-hierarchical/info.toml), [ipc-2020-htn-total-order/barman-bdi](ipc-2020-htn-total-order/barman-bdi/info.toml), [ipc-2020-htn-total-order/blocksworld-gtohp](ipc-2020-htn-total-order/blocksworld-gtohp/info.toml), [ipc-2020-htn-total-order/blocksworld-hpddl](ipc-2020-htn-total-order/blocksworld-hpddl/info.toml), [ipc-2020-htn-total-order/childsnack](ipc-2020-htn-total-order/childsnack/info.toml), [ipc-2020-htn-total-order/depots](ipc-2020-htn-total-order/depots/info.toml), [ipc-2020-htn-total-order/elevator-learned-ecai-16](ipc-2020-htn-total-order/elevator-learned-ecai-16/info.toml), [ipc-2020-htn-total-order/entertainment](ipc-2020-htn-total-order/entertainment/info.toml), [ipc-2020-htn-total-order/factories-simple](ipc-2020-htn-total-order/factories-simple/info.toml), [ipc-2020-htn-total-order/freecell-learned-ecai-16](ipc-2020-htn-total-order/freecell-learned-ecai-16/info.toml), [ipc-2020-htn-total-order/hiking](ipc-2020-htn-total-order/hiking/info.toml), [ipc-2020-htn-total-order/logistics-learned-ecai-16](ipc-2020-htn-total-order/logistics-learned-ecai-16/info.toml), [ipc-2020-htn-total-order/minecraft-player](ipc-2020-htn-total-order/minecraft-player/info.toml), [ipc-2020-htn-total-order/minecraft-regular](ipc-2020-htn-total-order/minecraft-regular/info.toml), [ipc-2020-htn-total-order/monroe-fully-observable](ipc-2020-htn-total-order/monroe-fully-observable/info.toml), [ipc-2020-htn-total-order/monroe-partially-observable](ipc-2020-htn-total-order/monroe-partially-observable/info.toml), [ipc-2020-htn-total-order/multiarm-blocksworld](ipc-2020-htn-total-order/multiarm-blocksworld/info.toml), [ipc-2020-htn-total-order/robot](ipc-2020-htn-total-order/robot/info.toml), [ipc-2020-htn-total-order/rover-gtohp](ipc-2020-htn-total-order/rover-gtohp/info.toml), [ipc-2020-htn-total-order/satellite-gtohp](ipc-2020-htn-total-order/satellite-gtohp/info.toml), [ipc-2020-htn-total-order/snake](ipc-2020-htn-total-order/snake/info.toml), [ipc-2020-htn-total-order/towers](ipc-2020-htn-total-order/towers/info.toml), [ipc-2020-htn-total-order/transport](ipc-2020-htn-total-order/transport/info.toml), [ipc-2020-htn-total-order/woodworking](ipc-2020-htn-total-order/woodworking/info.toml), [ipc-2023-htn-total-order/lamps](ipc-2023-htn-total-order/lamps/info.toml), [ipc-2023-htn-total-order/sharpsat](ipc-2023-htn-total-order/sharpsat/info.toml), [ipc-2023-htn-total-order/snake](ipc-2023-htn-total-order/snake/info.toml)
+
+**`partial-order`**: [hddl-2.1/satellite](hddl-2.1/satellite/info.toml), [hddl-2.1/transport](hddl-2.1/transport/info.toml), [ipc-2020-htn-partial-order/barman-bdi](ipc-2020-htn-partial-order/barman-bdi/info.toml), [ipc-2020-htn-partial-order/monroe-fully-observable](ipc-2020-htn-partial-order/monroe-fully-observable/info.toml), [ipc-2020-htn-partial-order/monroe-partially-observable](ipc-2020-htn-partial-order/monroe-partially-observable/info.toml), [ipc-2020-htn-partial-order/pcp](ipc-2020-htn-partial-order/pcp/info.toml), [ipc-2020-htn-partial-order/rover](ipc-2020-htn-partial-order/rover/info.toml), [ipc-2020-htn-partial-order/satellite](ipc-2020-htn-partial-order/satellite/info.toml), [ipc-2020-htn-partial-order/transport](ipc-2020-htn-partial-order/transport/info.toml), [ipc-2020-htn-partial-order/um-translog](ipc-2020-htn-partial-order/um-translog/info.toml), [ipc-2020-htn-partial-order/woodworking](ipc-2020-htn-partial-order/woodworking/info.toml), [ipc-2023-htn-partial-order/colouring](ipc-2023-htn-partial-order/colouring/info.toml), [ipc-2023-htn-partial-order/ultralight-cockpit](ipc-2023-htn-partial-order/ultralight-cockpit/info.toml)
+
+## hddl-2.1
+
+| Colección | Tipos | Nivel | Problemas | Erratas | Descripción |
+|-----------|-------|-------|----------:|--------:|-------------|
+| [satellite](hddl-2.1/satellite/info.toml) | `numeric` `temporal` `til` `hierarchical` `partial-order` | 4 (PDDL 2.2) | 1 |  | Satélites que orientan y calibran sus instrumentos para tomar imágenes, con acciones durativas. |
+| [transport](hddl-2.1/transport/info.toml) | `numeric` `temporal` `hierarchical` `partial-order` | 3 (PDDL 2.1) | 1 |  | Vehículos con capacidad y combustible que llevan paquetes por una red de carreteras, con acciones durativas. |
 
 ## ipc-1998
 
@@ -106,6 +124,49 @@ Cada colección está en el nivel más alto de lo que usa (ver `pddldomains leve
 | [visit-all-sequential-satisficing](ipc-2011/visit-all-sequential-satisficing/info.toml) | `classical` `strips` | 2 (PDDL 1.2) | 20 |  | Visitar todas las casillas de una cuadrícula. |
 | [woodworking-sequential-satisficing](ipc-2011/woodworking-sequential-satisficing/info.toml) | `classical` `strips` `costs` | 3 (PDDL 2.1) | 20 | 1 | Una carpintería: cortar, cepillar, lijar y barnizar piezas con distintas máquinas. |
 
+## ipc-2020-htn-partial-order
+
+| Colección | Tipos | Nivel | Problemas | Erratas | Descripción |
+|-----------|-------|-------|----------:|--------:|-------------|
+| [barman-bdi](ipc-2020-htn-partial-order/barman-bdi/info.toml) | `hierarchical` `partial-order` | 2 (PDDL 1.2) | 20 | 2 | Un barman que prepara cócteles con dos manos y un agitador, con métodos escritos al estilo de un agente BDI. |
+| [monroe-fully-observable](ipc-2020-htn-partial-order/monroe-fully-observable/info.toml) | `hierarchical` `partial-order` | 2 (PDDL 1.2) | 20 |  | Gestión de emergencias en el condado de Monroe, para reconocer planes como planificación HTN, con observaciones completas. Un dominio por problema. |
+| [monroe-partially-observable](ipc-2020-htn-partial-order/monroe-partially-observable/info.toml) | `hierarchical` `partial-order` | 2 (PDDL 1.2) | 20 |  | Gestión de emergencias en el condado de Monroe, para reconocer planes como planificación HTN, con observaciones parciales. Un dominio por problema. |
+| [pcp](ipc-2020-htn-partial-order/pcp/info.toml) | `hierarchical` `partial-order` | 1 (STRIPS) | 17 |  | El problema de correspondencia de Post, que es indecidible, como planificación HTN. Un dominio por problema. |
+| [rover](ipc-2020-htn-partial-order/rover/info.toml) | `hierarchical` `partial-order` | 2 (PDDL 1.2) | 20 | 1 | Rovers que exploran Marte: toman muestras, hacen fotos y envían los datos a la base. Traducción del dominio de JSHOP2, con los problemas de la IPC 2002. |
+| [satellite](ipc-2020-htn-partial-order/satellite/info.toml) | `hierarchical` `partial-order` | 2 (PDDL 1.2) | 20 | 2 | Satélites que orientan y calibran sus instrumentos para tomar imágenes. |
+| [transport](ipc-2020-htn-partial-order/transport/info.toml) | `hierarchical` `partial-order` | 2 (PDDL 1.2) | 20 | 1 | Vehículos con capacidad que llevan paquetes por una red de carreteras. |
+| [um-translog](ipc-2020-htn-partial-order/um-translog/info.toml) | `hierarchical` `partial-order` | 2 (PDDL 1.2) | 20 | 1 | Logística con muchas clases de vehículos y de carga (UM Translog). |
+| [woodworking](ipc-2020-htn-partial-order/woodworking/info.toml) | `hierarchical` `partial-order` | 2 (PDDL 1.2) | 20 | 1 | Fabricar piezas de madera con distintas máquinas: serrar, cepillar, pulir, barnizar… |
+
+## ipc-2020-htn-total-order
+
+| Colección | Tipos | Nivel | Problemas | Erratas | Descripción |
+|-----------|-------|-------|----------:|--------:|-------------|
+| [assembly-hierarchical](ipc-2020-htn-total-order/assembly-hierarchical/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 20 |  | Montar un producto pieza a pieza siguiendo su jerarquía de submontajes. |
+| [barman-bdi](ipc-2020-htn-total-order/barman-bdi/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 20 | 1 | Un barman que prepara cócteles con dos manos y un agitador, con métodos escritos al estilo de un agente BDI. |
+| [blocksworld-gtohp](ipc-2020-htn-total-order/blocksworld-gtohp/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 20 |  | El mundo de bloques: apilar bloques hasta una configuración dada, con los métodos de GTOHP. |
+| [blocksworld-hpddl](ipc-2020-htn-total-order/blocksworld-hpddl/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 20 |  | El mundo de bloques con los métodos recursivos por la cola de HPDDL. |
+| [childsnack](ipc-2020-htn-total-order/childsnack/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 20 |  | Preparar bocadillos y servirlos a unos niños, sin gluten para los celíacos. |
+| [depots](ipc-2020-htn-total-order/depots/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 20 | 1 | Logística con camiones y grúas que mueven cajas entre depósitos y distribuidores. |
+| [elevator-learned-ecai-16](ipc-2020-htn-total-order/elevator-learned-ecai-16/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 20 |  | Un ascensor que lleva pasajeros entre plantas (Miconic). |
+| [entertainment](ipc-2020-htn-total-order/entertainment/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 12 |  | Montar un equipo de entretenimiento doméstico conectando aparatos con cables. Un dominio por problema. |
+| [factories-simple](ipc-2020-htn-total-order/factories-simple/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 20 |  | Construir fábricas que producen los recursos que necesitan otras fábricas. |
+| [freecell-learned-ecai-16](ipc-2020-htn-total-order/freecell-learned-ecai-16/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 20 | 1 | El solitario Freecell. |
+| [hiking](ipc-2020-htn-total-order/hiking/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 20 |  | Parejas de excursionistas que hacen una ruta por etapas, con coches y tiendas de campaña. |
+| [logistics-learned-ecai-16](ipc-2020-htn-total-order/logistics-learned-ecai-16/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 20 |  | Logística con camiones y aviones entre ciudades. |
+| [minecraft-player](ipc-2020-htn-total-order/minecraft-player/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 7 |  | Construir estructuras en Minecraft colocando bloques como lo haría un jugador. |
+| [minecraft-regular](ipc-2020-htn-total-order/minecraft-regular/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 20 |  | Construir estructuras en Minecraft (modelo de construcción regular). |
+| [monroe-fully-observable](ipc-2020-htn-total-order/monroe-fully-observable/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 20 |  | Gestión de emergencias en el condado de Monroe, para reconocer planes como planificación HTN, con observaciones completas. Un dominio por problema. |
+| [monroe-partially-observable](ipc-2020-htn-total-order/monroe-partially-observable/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 20 |  | Gestión de emergencias en el condado de Monroe, para reconocer planes como planificación HTN, con observaciones parciales. Un dominio por problema. |
+| [multiarm-blocksworld](ipc-2020-htn-total-order/multiarm-blocksworld/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 20 |  | El mundo de bloques con varios brazos. |
+| [robot](ipc-2020-htn-total-order/robot/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 20 |  | Un robot que recorre habitaciones unidas por puertas para llevar paquetes. |
+| [rover-gtohp](ipc-2020-htn-total-order/rover-gtohp/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 20 | 1 | Rovers que exploran Marte: toman muestras, hacen fotos y envían los datos a la base. |
+| [satellite-gtohp](ipc-2020-htn-total-order/satellite-gtohp/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 20 | 1 | Satélites que orientan y calibran sus instrumentos para tomar imágenes. |
+| [snake](ipc-2020-htn-total-order/snake/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 20 | 1 | Serpientes que se mueven por una cuadrícula para cazar ratones. |
+| [towers](ipc-2020-htn-total-order/towers/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 20 |  | Las torres de Hanói. |
+| [transport](ipc-2020-htn-total-order/transport/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 20 |  | Vehículos con capacidad que llevan paquetes por una red de carreteras. |
+| [woodworking](ipc-2020-htn-total-order/woodworking/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 20 |  | Fabricar piezas de madera con distintas máquinas: serrar, cepillar, pulir, barnizar… |
+
 ## ipc-2023-classical
 
 | Colección | Tipos | Nivel | Problemas | Erratas | Descripción |
@@ -116,6 +177,21 @@ Cada colección está en el nivel más alto de lo que usa (ver `pddldomains leve
 | [ricochet-robots](ipc-2023-classical/ricochet-robots/info.toml) | `classical` `adl` `costs` | 3 (PDDL 2.1) | 20 (20 con plan) |  | El juego Ricochet Robots: robots que se deslizan en una dirección hasta chocar con una barrera o con otro robot. |
 | [rubiks-cube](ipc-2023-classical/rubiks-cube/info.toml) | `classical` `adl` | 2 (PDDL 1.2) | 20 (20 con plan) |  | El cubo de Rubik, con efectos condicionales. |
 | [slitherlink](ipc-2023-classical/slitherlink/info.toml) | `classical` `adl` | 2 (PDDL 1.2) | 20 |  | El pasatiempo Slitherlink: trazar un único circuito cerrado por los bordes de una cuadrícula numerada. |
+
+## ipc-2023-htn-partial-order
+
+| Colección | Tipos | Nivel | Problemas | Erratas | Descripción |
+|-----------|-------|-------|----------:|--------:|-------------|
+| [colouring](ipc-2023-htn-partial-order/colouring/info.toml) | `hierarchical` `partial-order` | 2 (PDDL 1.2) | 20 | 2 | Embaldosado: llenar un cuadrado de n × n con baldosas de bordes de colores, sin que se toquen bordes de distinto color. |
+| [ultralight-cockpit](ipc-2023-htn-partial-order/ultralight-cockpit/info.toml) | `hierarchical` `partial-order` | 2 (PDDL 1.2) | 20 | 3 | Los procedimientos de vuelo desde la cabina de un avión ultraligero: despegue, crucero, aterrizaje y emergencias. |
+
+## ipc-2023-htn-total-order
+
+| Colección | Tipos | Nivel | Problemas | Erratas | Descripción |
+|-----------|-------|-------|----------:|--------:|-------------|
+| [lamps](ipc-2023-htn-total-order/lamps/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 20 | 1 | El juego Lights Out: pulsar lámparas de una cuadrícula, que cambian de estado con sus vecinas, hasta apagarlas todas. |
+| [sharpsat](ipc-2023-htn-total-order/sharpsat/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 20 | 1 | #SAT: contar los modelos de una fórmula proposicional en CNF. |
+| [snake](ipc-2023-htn-total-order/snake/info.toml) | `hierarchical` `total-order` | 2 (PDDL 1.2) | 20 | 1 | Serpientes que se mueven por una cuadrícula para cazar ratones. |
 
 ## ipc-2023-numeric
 

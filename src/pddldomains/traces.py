@@ -28,6 +28,11 @@ que faltan. Y por eso, con la misma semilla, cada problema y cada plan tienen su
 degradación: no se repite en las trazas de un conjunto.
 
 Las acciones no se degradan.
+
+Los planes jerárquicos (HTN), en el formato de las IPC de 2020 y 2023 (entre ``==>`` y
+``<==``: las acciones con su identificador, ``root`` con las tareas de la red inicial y cada
+tarea abstracta con su método y sus subtareas), se ejecutan igual, con sus acciones en orden.
+La traza lleva además la descomposición (``hierarchy``), sin degradar.
 """
 
 import hashlib
@@ -83,12 +88,14 @@ class PlanStep:
         arguments: sus argumentos.
         time: instante, si el plan lo da (``0.000: (acción ...)``).
         duration: duración, si el plan la da (``[1.000]``).
+        id: su identificador en un plan jerárquico.
     """
 
     name: str
     arguments: tuple[str, ...]
     time: float | None = None
     duration: float | None = None
+    id: int | None = None
 
     @property
     def text(self) -> str:
@@ -96,11 +103,70 @@ class PlanStep:
         return atom_text((self.name, *self.arguments))
 
 
+@dataclass(frozen=True)
+class Decomposition:
+    """Una tarea abstracta de un plan jerárquico y cómo se descompuso.
+
+    Attributes:
+        id: su identificador en el plan.
+        name: la tarea.
+        arguments: sus argumentos.
+        method: el método con el que se descompuso.
+        subtasks: los identificadores de sus subtareas (acciones u otras tareas abstractas).
+    """
+
+    id: int
+    name: str
+    arguments: tuple[str, ...]
+    method: str
+    subtasks: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class Hierarchy:
+    """La descomposición de un plan jerárquico: las tareas de la red inicial (``root``) y cada
+    tarea abstracta con su método."""
+
+    root: tuple[int, ...]
+    tasks: tuple[Decomposition, ...]
+
+
+def is_hierarchical_plan(text: str) -> bool:
+    """Si un plan está en el formato jerárquico de las IPC (``==>`` … ``<==``)."""
+    return any(line.split(";", 1)[0].strip() == "==>" for line in text.splitlines())
+
+
+def _parse_hierarchical(text: str) -> tuple[list[PlanStep], Hierarchy]:
+    from pddldomains.htn import PlanFormatError, read_plan
+
+    try:
+        plan = read_plan(text)
+    except PlanFormatError as error:
+        line, _colon, content = str(error).partition(": ")
+        raise TraceError(
+            _("línea {line} del plan no válida: '{content}'", line=line, content=content)
+        ) from None
+    steps = [PlanStep(task[0], tuple(task[1:]), id=i) for i, task in plan.actions]
+    tasks = tuple(
+        Decomposition(d.id, d.task[0], tuple(d.task[1:]), d.method, d.subtasks)
+        for d in plan.decompositions
+    )
+    return steps, Hierarchy(tuple(plan.root), tasks)
+
+
+def parse_hierarchy(text: str) -> Hierarchy | None:
+    """La descomposición de un plan jerárquico; ``None`` si el plan no lo es."""
+    return _parse_hierarchical(text)[1] if is_hierarchical_plan(text) else None
+
+
 def parse_plan(text: str) -> list[PlanStep]:
     """Lee un plan: una acción por línea, ``(acción args)`` o ``t: (acción args) [d]``.
 
-    Los comentarios (``;``) y las líneas vacías se ignoran.
+    Los comentarios (``;``) y las líneas vacías se ignoran. Un plan jerárquico (``==>`` …
+    ``<==``) da sus acciones, en orden; su descomposición la da :func:`parse_hierarchy`.
     """
+    if is_hierarchical_plan(text):
+        return _parse_hierarchical(text)[0]
     steps = []
     for number, raw in enumerate(text.splitlines(), 1):
         line = raw.split(";", 1)[0].strip()
@@ -340,6 +406,7 @@ def build_trace(
     max_atoms: int = MAX_ATOMS,
     val: str | None = None,
     catalog: Catalog | None = None,
+    hierarchy: Hierarchy | None = None,
 ) -> dict[str, Any]:
     """La traza de una ejecución, degradada, como diccionario listo para JSON.
 
@@ -353,6 +420,7 @@ def build_trace(
         max_atoms: átomos como mucho en el universo.
         val: el veredicto de VAL sobre el plan, si se ha validado.
         catalog: el catálogo en el que buscar la colección (por defecto, el de siempre).
+        hierarchy: la descomposición, si el plan es jerárquico.
     """
     degradation.check()
     if world not in ("closed", "open"):
@@ -387,6 +455,7 @@ def build_trace(
             "time": _number(step.time if step.time is not None else float(index)),
             "name": step.name,
             "arguments": list(step.arguments),
+            **({"id": step.id} if step.id is not None else {}),
         }
         for index, step in enumerate(execution.steps, 1)
     ]
@@ -427,6 +496,23 @@ def build_trace(
         },
         "states": states,
         "actions": actions,
+        **({"hierarchy": _hierarchy_json(hierarchy)} if hierarchy is not None else {}),
+    }
+
+
+def _hierarchy_json(hierarchy: Hierarchy) -> dict[str, Any]:
+    return {
+        "root": list(hierarchy.root),
+        "tasks": [
+            {
+                "id": task.id,
+                "name": task.name,
+                "arguments": list(task.arguments),
+                "method": task.method,
+                "subtasks": list(task.subtasks),
+            }
+            for task in hierarchy.tasks
+        ],
     }
 
 
@@ -586,9 +672,11 @@ def generate_trace(
     try:
         domain = read_domain(read_text(domain_path))
         problem = read_problem(read_text(problem_path))
-        steps = parse_plan(plan_path.read_text(encoding="utf-8", errors="replace"))
+        text = plan_path.read_text(encoding="utf-8", errors="replace")
     except (PDDLSyntaxError, PDDLStructureError, OSError) as error:
         raise TraceError(str(error)) from error
+    steps = parse_plan(text)
+    hierarchy = parse_hierarchy(text)
     execution = execute(domain, problem, steps)
     val = None
     if validate_with_val:
@@ -605,4 +693,5 @@ def generate_trace(
         max_atoms=max_atoms,
         val=val,
         catalog=catalog,
+        hierarchy=hierarchy,
     )

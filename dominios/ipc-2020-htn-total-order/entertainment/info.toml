@@ -1,0 +1,20 @@
+# Collection card (see docs/en/catalog.md) · Ficha de la colección (ver docs/es/catalogo.md).
+
+title = "Entertainment (HTN, total order)"
+description = "Montar un equipo de entretenimiento doméstico conectando aparatos con cables. Un dominio por problema."
+description-en = "Setting up a home entertainment system by connecting devices with cables. One domain per problem."
+authors = "Daniel Höller"
+notes = "No se usó en la IPC 2023."
+notes-en = "It was not used in IPC 2023."
+
+[origin]
+source = "IPC 2020 (HTN, orden total)"
+source-en = "IPC 2020 (HTN, total order)"
+repository = "https://github.com/panda-planner-dev/ipc2020-domains"
+commit = "9e31324"
+path = "total-order/Entertainment"
+# Source files: problems with wildcards are taken in natural order ({stem}: the source problem name).
+# Ficheros de origen: con comodines, los problemas van en orden natural ({stem}: nombre del problema de origen).
+domain = "{stem}-domain.hddl"
+problems = "*.hddl"
+instances = 12

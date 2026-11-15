@@ -1,0 +1,21 @@
+# Collection card (see docs/en/catalog.md) · Ficha de la colección (ver docs/es/catalogo.md).
+
+title = "Transport (HDDL 2.1, temporal and numeric)"
+description = "Vehículos con capacidad y combustible que llevan paquetes por una red de carreteras, con acciones durativas."
+description-en = "Vehicles with a capacity and fuel that carry packages over a road network, with durative actions."
+authors = "Damien Pellier, Humbert Fiorino, Maxence Grand, Alexandre Albore y Rafael Bailon-Ruiz"
+authors-en = "Damien Pellier, Humbert Fiorino, Maxence Grand, Alexandre Albore and Rafael Bailon-Ruiz"
+notes = "Ejemplo de la propuesta de lenguaje HDDL 2.1 (HTN con tiempo y números), que todavía no es un estándar. Las herramientas de HTN del repositorio no admiten acciones durativas. Licencia del origen: CC BY 4.0."
+notes-en = "An example of the HDDL 2.1 language proposal (HTN with time and numbers), which is not a standard yet. The HTN tools of the repository do not support durative actions. Source license: CC BY 4.0."
+
+[origin]
+source = "Propuesta de lenguaje HDDL 2.1"
+source-en = "HDDL 2.1 language proposal"
+repository = "https://github.com/pellierd/HDDL2.1"
+commit = "e05bc34"
+path = "benchmarks/Transport"
+# Source files: problems with wildcards are taken in natural order ({stem}: the source problem name).
+# Ficheros de origen: con comodines, los problemas van en orden natural ({stem}: nombre del problema de origen).
+domain = "domain.hddl"
+problems = "problem*.hddl"
+instances = 1

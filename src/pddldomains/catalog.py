@@ -5,6 +5,8 @@ Cada colección es un directorio con:
 * ``domain.pddl``, o un dominio por problema (``domain-<problema>.pddl``, como openstacks y
   parc-printer en la IPC 2011);
 * los problemas: el resto de ficheros ``.pddl`` (normalmente ``pNN.pddl``);
+* en las colecciones jerárquicas (HDDL), lo mismo con ``.hddl``: ``domain.hddl`` y
+  ``pNN.hddl``;
 * opcionalmente, planes de referencia ``<problema>.plan``;
 * ``info.toml``, la ficha: origen, autores, erratas corregidas… (ver ``docs/es/catalogo.md``).
 
@@ -33,6 +35,8 @@ ROOT = Path(__file__).resolve().parents[2]
 ENV_VAR = "PDDL_DOMINIOS"
 #: Nombre de la ficha de cada colección.
 INFO_FILE = "info.toml"
+#: Extensiones de los dominios y problemas: PDDL y HDDL (jerárquico).
+SUFFIXES = (".pddl", ".hddl")
 
 
 def default_catalog_dir() -> Path:
@@ -55,7 +59,7 @@ class Task:
 
     Attributes:
         collection: identificador de la colección.
-        name: nombre del problema (el fichero sin ``.pddl``: ``p01``).
+        name: nombre del problema (el fichero sin extensión: ``p01``).
         domain: fichero del dominio.
         problem: fichero del problema.
         plan: plan de referencia, si lo hay.
@@ -92,15 +96,20 @@ class Collection:
         """El nombre de la colección: la segunda parte del identificador."""
         return self.id.split("/", 1)[1]
 
+    @property
+    def suffix(self) -> str:
+        """La extensión de sus ficheros: ``.hddl`` en las colecciones jerárquicas."""
+        return ".hddl" if any(self.path.glob("*.hddl")) else ".pddl"
+
     def domain_files(self) -> list[Path]:
         """Los ficheros de dominio, sin repetir."""
         return sorted({task.domain for task in self.tasks}, key=lambda p: natural_key(p.name)) or [
-            self.path / "domain.pddl"
+            self.path / f"domain{self.suffix}"
         ]
 
     def task(self, name: str) -> Task:
-        """El problema ``name`` (``p01`` o ``p01.pddl``)."""
-        name = name.removesuffix(".pddl")
+        """El problema ``name`` (``p01``, ``p01.pddl`` o ``p01.hddl``)."""
+        name = name.removesuffix(".pddl").removesuffix(".hddl")
         for task in self.tasks:
             if task.name == name:
                 return task
@@ -114,8 +123,13 @@ class Collection:
 
 
 def is_domain_file(path: Path) -> bool:
-    """Si un ``.pddl`` es un dominio por su nombre (``domain.pddl``, ``domain-p01.pddl``)."""
-    return path.name == "domain.pddl" or path.name.startswith("domain-")
+    """Si un ``.pddl`` (o ``.hddl``) es un dominio por su nombre (``domain.pddl``,
+    ``domain-p01.pddl``)."""
+    return path.stem == "domain" or path.name.startswith("domain-")
+
+
+def _pddl_files(path: Path) -> list[Path]:
+    return [p for p in path.iterdir() if p.suffix in SUFFIXES and p.is_file()]
 
 
 def read_collection(path: Path, collection_id: str) -> Collection:
@@ -127,13 +141,13 @@ def read_collection(path: Path, collection_id: str) -> Collection:
             info = tomllib.loads(info_path.read_text(encoding="utf-8"))
         except tomllib.TOMLDecodeError as error:
             raise CatalogError(f"{info_path}: {error}") from error
-    shared = path / "domain.pddl"
     tasks = []
     problems = sorted(
-        (p for p in path.glob("*.pddl") if not is_domain_file(p)), key=lambda p: natural_key(p.name)
+        (p for p in _pddl_files(path) if not is_domain_file(p)), key=lambda p: natural_key(p.name)
     )
     for problem in problems:
-        own = path / f"domain-{problem.stem}.pddl"
+        shared = path / f"domain{problem.suffix}"
+        own = path / f"domain-{problem.stem}{problem.suffix}"
         plan = problem.with_suffix(".plan")
         tasks.append(
             Task(
@@ -161,7 +175,8 @@ class Catalog:
         result = {}
         for origin in sorted(p for p in self.root.iterdir() if p.is_dir()):
             for path in sorted((p for p in origin.iterdir() if p.is_dir()), key=lambda p: p.name):
-                if any(is_domain_file(p) for p in path.glob("*.pddl")):
+                # Una colección tiene dominio o, mientras se crea, solo su ficha.
+                if (path / INFO_FILE).exists() or any(is_domain_file(p) for p in _pddl_files(path)):
                     collection_id = f"{origin.name}/{path.name}"
                     result[collection_id] = read_collection(path, collection_id)
         return result

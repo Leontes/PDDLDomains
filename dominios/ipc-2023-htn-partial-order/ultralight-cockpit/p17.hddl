@@ -1,0 +1,2092 @@
+
+(define (problem pilotfit)
+    (:domain UL_domain)
+    (:objects
+		; ----- cabin accessories
+		fireExtinguisher - t_FireExtinguisher
+		; ----- aircraft parts
+		magnetos - t_Magnetos 
+		engine - t_Engine
+		fuelGauge - t_FuelGauge
+		master - t_Master
+		mixtureControl - t_MixtureControl
+		throttle - t_Throttle
+		heater - t_CabinHeater
+		cabin - t_Cabin
+		airvent - t_Airvent
+		flaps - t_Flaps
+		landingGear - t_LandingGear
+		safetyBelt - t_SafetyBelt
+		stick - t_Stick
+		trim - t_Trim
+		aileron - t_Aileron
+		rudder - t_Rudder
+		electricalSystem - t_ElectricalSystem		
+		nose - t_Nose
+		; ----- message to the ATC
+		mayday - t_MaydayMessage
+		fireOnStartMessage - t_FireOnStartMessage 
+		electricalFireOnGroundMessage - t_ElectricalFireOnGroundMessage 
+		electricalFireOnFlightMessage - t_ElectricalFireOnFlightMessage 
+		cabinFireOnFlightMessage - t_CabinFireOnFlightMessage
+		; ----- control parameters			 
+		heading - t_Heading
+        pitchRate - t_PitchRate
+        correctCruisingAirSpeed - t_Airspeed
+		speedZeroKmh - t_AirspeedHalt
+		airspeed120kmh - t_AirspeedForLanding
+		airspeed100kmh - t_AirspeedOnFinal
+		airspeed125kmh - t_AirSpeedFlyOver
+		groundSpeed90kmh - t_GroundSpeedTakeoff
+		speed115kmh - t_AirspeedTakeOffClimb
+		minAltitude150ft - t_AltitudeTakeOffClimb
+        propellerRatio - t_PropellerRatio
+        cruisingAltitude - t_Altitude
+		altitude150ft - t_AltitudeFlyOver
+		power3000rpm - t_PowerBeforeLanding
+		altitude30ft - t_LandingAltitude1
+		altitude2ft - t_LandingAltitude2
+		thrustLevel - t_Thrust
+		throttleRatioTakeOffClimb - t_ThrottleRatioTakeOffClimb
+		; ----- Parts positions
+		flapsOnPositionOne - t_FlapsPositionOne
+		flapsLandingPosition - t_FlapsLandingPosition
+		flapsPositionUp - t_FlapsPositionUp
+		stickBackwards - t_StickLandingPosition
+		aileronNeutralPosition - t_AileronNeutralPosition
+		rudderOppositePosition - t_RudderOppositePosition
+		trimNeutral - t_TrimAfterLandingPosition
+		noseDown - t_NoseDown
+		noseLiftedSlightly - t_NoseLiftedSlightly
+		; ----- External conditions & locations
+		windSpeedCondition - t_WindSpeedCondition
+		windDirectionCondition - t_WindDirectionCondition
+		headingCondition - t_HeadingCondition
+		airspeedCondition - t_AirspeedCondition
+        aerodrome1 - t_LandingSpot
+runwayAerodrome1 - t_Runway
+aerodrome1SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome1SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome1ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome2 - t_LandingSpot
+runwayAerodrome2 - t_Runway
+aerodrome2SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome2SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome2ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome3 - t_LandingSpot
+runwayAerodrome3 - t_Runway
+aerodrome3SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome3SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome3ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome4 - t_LandingSpot
+runwayAerodrome4 - t_Runway
+aerodrome4SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome4SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome4ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome5 - t_LandingSpot
+runwayAerodrome5 - t_Runway
+aerodrome5SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome5SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome5ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome6 - t_LandingSpot
+runwayAerodrome6 - t_Runway
+aerodrome6SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome6SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome6ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome7 - t_LandingSpot
+runwayAerodrome7 - t_Runway
+aerodrome7SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome7SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome7ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome8 - t_LandingSpot
+runwayAerodrome8 - t_Runway
+aerodrome8SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome8SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome8ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome9 - t_LandingSpot
+runwayAerodrome9 - t_Runway
+aerodrome9SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome9SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome9ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome10 - t_LandingSpot
+runwayAerodrome10 - t_Runway
+aerodrome10SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome10SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome10ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome11 - t_LandingSpot
+runwayAerodrome11 - t_Runway
+aerodrome11SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome11SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome11ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome12 - t_LandingSpot
+runwayAerodrome12 - t_Runway
+aerodrome12SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome12SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome12ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome13 - t_LandingSpot
+runwayAerodrome13 - t_Runway
+aerodrome13SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome13SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome13ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome14 - t_LandingSpot
+runwayAerodrome14 - t_Runway
+aerodrome14SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome14SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome14ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome15 - t_LandingSpot
+runwayAerodrome15 - t_Runway
+aerodrome15SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome15SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome15ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome16 - t_LandingSpot
+runwayAerodrome16 - t_Runway
+aerodrome16SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome16SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome16ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome17 - t_LandingSpot
+runwayAerodrome17 - t_Runway
+aerodrome17SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome17SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome17ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome18 - t_LandingSpot
+runwayAerodrome18 - t_Runway
+aerodrome18SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome18SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome18ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome19 - t_LandingSpot
+runwayAerodrome19 - t_Runway
+aerodrome19SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome19SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome19ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome20 - t_LandingSpot
+runwayAerodrome20 - t_Runway
+aerodrome20SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome20SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome20ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome21 - t_LandingSpot
+runwayAerodrome21 - t_Runway
+aerodrome21SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome21SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome21ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome22 - t_LandingSpot
+runwayAerodrome22 - t_Runway
+aerodrome22SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome22SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome22ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome23 - t_LandingSpot
+runwayAerodrome23 - t_Runway
+aerodrome23SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome23SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome23ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome24 - t_LandingSpot
+runwayAerodrome24 - t_Runway
+aerodrome24SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome24SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome24ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome25 - t_LandingSpot
+runwayAerodrome25 - t_Runway
+aerodrome25SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome25SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome25ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome26 - t_LandingSpot
+runwayAerodrome26 - t_Runway
+aerodrome26SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome26SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome26ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome27 - t_LandingSpot
+runwayAerodrome27 - t_Runway
+aerodrome27SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome27SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome27ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome28 - t_LandingSpot
+runwayAerodrome28 - t_Runway
+aerodrome28SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome28SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome28ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome29 - t_LandingSpot
+runwayAerodrome29 - t_Runway
+aerodrome29SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome29SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome29ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome30 - t_LandingSpot
+runwayAerodrome30 - t_Runway
+aerodrome30SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome30SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome30ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome31 - t_LandingSpot
+runwayAerodrome31 - t_Runway
+aerodrome31SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome31SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome31ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome32 - t_LandingSpot
+runwayAerodrome32 - t_Runway
+aerodrome32SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome32SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome32ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome33 - t_LandingSpot
+runwayAerodrome33 - t_Runway
+aerodrome33SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome33SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome33ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome34 - t_LandingSpot
+runwayAerodrome34 - t_Runway
+aerodrome34SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome34SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome34ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome35 - t_LandingSpot
+runwayAerodrome35 - t_Runway
+aerodrome35SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome35SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome35ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome36 - t_LandingSpot
+runwayAerodrome36 - t_Runway
+aerodrome36SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome36SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome36ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome37 - t_LandingSpot
+runwayAerodrome37 - t_Runway
+aerodrome37SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome37SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome37ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome38 - t_LandingSpot
+runwayAerodrome38 - t_Runway
+aerodrome38SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome38SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome38ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome39 - t_LandingSpot
+runwayAerodrome39 - t_Runway
+aerodrome39SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome39SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome39ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome40 - t_LandingSpot
+runwayAerodrome40 - t_Runway
+aerodrome40SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome40SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome40ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome41 - t_LandingSpot
+runwayAerodrome41 - t_Runway
+aerodrome41SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome41SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome41ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome42 - t_LandingSpot
+runwayAerodrome42 - t_Runway
+aerodrome42SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome42SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome42ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome43 - t_LandingSpot
+runwayAerodrome43 - t_Runway
+aerodrome43SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome43SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome43ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome44 - t_LandingSpot
+runwayAerodrome44 - t_Runway
+aerodrome44SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome44SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome44ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome45 - t_LandingSpot
+runwayAerodrome45 - t_Runway
+aerodrome45SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome45SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome45ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome46 - t_LandingSpot
+runwayAerodrome46 - t_Runway
+aerodrome46SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome46SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome46ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome47 - t_LandingSpot
+runwayAerodrome47 - t_Runway
+aerodrome47SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome47SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome47ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome48 - t_LandingSpot
+runwayAerodrome48 - t_Runway
+aerodrome48SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome48SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome48ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome49 - t_LandingSpot
+runwayAerodrome49 - t_Runway
+aerodrome49SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome49SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome49ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome50 - t_LandingSpot
+runwayAerodrome50 - t_Runway
+aerodrome50SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome50SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome50ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome51 - t_LandingSpot
+runwayAerodrome51 - t_Runway
+aerodrome51SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome51SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome51ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome52 - t_LandingSpot
+runwayAerodrome52 - t_Runway
+aerodrome52SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome52SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome52ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome53 - t_LandingSpot
+runwayAerodrome53 - t_Runway
+aerodrome53SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome53SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome53ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome54 - t_LandingSpot
+runwayAerodrome54 - t_Runway
+aerodrome54SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome54SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome54ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome55 - t_LandingSpot
+runwayAerodrome55 - t_Runway
+aerodrome55SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome55SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome55ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome56 - t_LandingSpot
+runwayAerodrome56 - t_Runway
+aerodrome56SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome56SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome56ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome57 - t_LandingSpot
+runwayAerodrome57 - t_Runway
+aerodrome57SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome57SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome57ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome58 - t_LandingSpot
+runwayAerodrome58 - t_Runway
+aerodrome58SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome58SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome58ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome59 - t_LandingSpot
+runwayAerodrome59 - t_Runway
+aerodrome59SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome59SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome59ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome60 - t_LandingSpot
+runwayAerodrome60 - t_Runway
+aerodrome60SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome60SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome60ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome61 - t_LandingSpot
+runwayAerodrome61 - t_Runway
+aerodrome61SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome61SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome61ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome62 - t_LandingSpot
+runwayAerodrome62 - t_Runway
+aerodrome62SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome62SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome62ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome63 - t_LandingSpot
+runwayAerodrome63 - t_Runway
+aerodrome63SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome63SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome63ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome64 - t_LandingSpot
+runwayAerodrome64 - t_Runway
+aerodrome64SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome64SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome64ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome65 - t_LandingSpot
+runwayAerodrome65 - t_Runway
+aerodrome65SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome65SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome65ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome66 - t_LandingSpot
+runwayAerodrome66 - t_Runway
+aerodrome66SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome66SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome66ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome67 - t_LandingSpot
+runwayAerodrome67 - t_Runway
+aerodrome67SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome67SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome67ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome68 - t_LandingSpot
+runwayAerodrome68 - t_Runway
+aerodrome68SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome68SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome68ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome69 - t_LandingSpot
+runwayAerodrome69 - t_Runway
+aerodrome69SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome69SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome69ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome70 - t_LandingSpot
+runwayAerodrome70 - t_Runway
+aerodrome70SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome70SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome70ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome71 - t_LandingSpot
+runwayAerodrome71 - t_Runway
+aerodrome71SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome71SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome71ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome72 - t_LandingSpot
+runwayAerodrome72 - t_Runway
+aerodrome72SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome72SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome72ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome73 - t_LandingSpot
+runwayAerodrome73 - t_Runway
+aerodrome73SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome73SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome73ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome74 - t_LandingSpot
+runwayAerodrome74 - t_Runway
+aerodrome74SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome74SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome74ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome75 - t_LandingSpot
+runwayAerodrome75 - t_Runway
+aerodrome75SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome75SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome75ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome76 - t_LandingSpot
+runwayAerodrome76 - t_Runway
+aerodrome76SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome76SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome76ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome77 - t_LandingSpot
+runwayAerodrome77 - t_Runway
+aerodrome77SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome77SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome77ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome78 - t_LandingSpot
+runwayAerodrome78 - t_Runway
+aerodrome78SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome78SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome78ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome79 - t_LandingSpot
+runwayAerodrome79 - t_Runway
+aerodrome79SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome79SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome79ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome80 - t_LandingSpot
+runwayAerodrome80 - t_Runway
+aerodrome80SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome80SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome80ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome81 - t_LandingSpot
+runwayAerodrome81 - t_Runway
+aerodrome81SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome81SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome81ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome82 - t_LandingSpot
+runwayAerodrome82 - t_Runway
+aerodrome82SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome82SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome82ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome83 - t_LandingSpot
+runwayAerodrome83 - t_Runway
+aerodrome83SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome83SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome83ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome84 - t_LandingSpot
+runwayAerodrome84 - t_Runway
+aerodrome84SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome84SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome84ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome85 - t_LandingSpot
+runwayAerodrome85 - t_Runway
+aerodrome85SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome85SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome85ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome86 - t_LandingSpot
+runwayAerodrome86 - t_Runway
+aerodrome86SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome86SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome86ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome87 - t_LandingSpot
+runwayAerodrome87 - t_Runway
+aerodrome87SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome87SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome87ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome88 - t_LandingSpot
+runwayAerodrome88 - t_Runway
+aerodrome88SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome88SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome88ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome89 - t_LandingSpot
+runwayAerodrome89 - t_Runway
+aerodrome89SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome89SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome89ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome90 - t_LandingSpot
+runwayAerodrome90 - t_Runway
+aerodrome90SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome90SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome90ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome91 - t_LandingSpot
+runwayAerodrome91 - t_Runway
+aerodrome91SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome91SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome91ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome92 - t_LandingSpot
+runwayAerodrome92 - t_Runway
+aerodrome92SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome92SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome92ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome93 - t_LandingSpot
+runwayAerodrome93 - t_Runway
+aerodrome93SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome93SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome93ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome94 - t_LandingSpot
+runwayAerodrome94 - t_Runway
+aerodrome94SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome94SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome94ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome95 - t_LandingSpot
+runwayAerodrome95 - t_Runway
+aerodrome95SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome95SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome95ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome96 - t_LandingSpot
+runwayAerodrome96 - t_Runway
+aerodrome96SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome96SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome96ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome97 - t_LandingSpot
+runwayAerodrome97 - t_Runway
+aerodrome97SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome97SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome97ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome98 - t_LandingSpot
+runwayAerodrome98 - t_Runway
+aerodrome98SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome98SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome98ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome99 - t_LandingSpot
+runwayAerodrome99 - t_Runway
+aerodrome99SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome99SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome99ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome100 - t_LandingSpot
+runwayAerodrome100 - t_Runway
+aerodrome100SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome100SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome100ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome101 - t_LandingSpot
+runwayAerodrome101 - t_Runway
+aerodrome101SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome101SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome101ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome102 - t_LandingSpot
+runwayAerodrome102 - t_Runway
+aerodrome102SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome102SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome102ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome103 - t_LandingSpot
+runwayAerodrome103 - t_Runway
+aerodrome103SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome103SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome103ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome104 - t_LandingSpot
+runwayAerodrome104 - t_Runway
+aerodrome104SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome104SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome104ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome105 - t_LandingSpot
+runwayAerodrome105 - t_Runway
+aerodrome105SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome105SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome105ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome106 - t_LandingSpot
+runwayAerodrome106 - t_Runway
+aerodrome106SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome106SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome106ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome107 - t_LandingSpot
+runwayAerodrome107 - t_Runway
+aerodrome107SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome107SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome107ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome108 - t_LandingSpot
+runwayAerodrome108 - t_Runway
+aerodrome108SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome108SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome108ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome109 - t_LandingSpot
+runwayAerodrome109 - t_Runway
+aerodrome109SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome109SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome109ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome110 - t_LandingSpot
+runwayAerodrome110 - t_Runway
+aerodrome110SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome110SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome110ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome111 - t_LandingSpot
+runwayAerodrome111 - t_Runway
+aerodrome111SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome111SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome111ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome112 - t_LandingSpot
+runwayAerodrome112 - t_Runway
+aerodrome112SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome112SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome112ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome113 - t_LandingSpot
+runwayAerodrome113 - t_Runway
+aerodrome113SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome113SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome113ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome114 - t_LandingSpot
+runwayAerodrome114 - t_Runway
+aerodrome114SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome114SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome114ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome115 - t_LandingSpot
+runwayAerodrome115 - t_Runway
+aerodrome115SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome115SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome115ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome116 - t_LandingSpot
+runwayAerodrome116 - t_Runway
+aerodrome116SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome116SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome116ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome117 - t_LandingSpot
+runwayAerodrome117 - t_Runway
+aerodrome117SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome117SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome117ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome118 - t_LandingSpot
+runwayAerodrome118 - t_Runway
+aerodrome118SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome118SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome118ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome119 - t_LandingSpot
+runwayAerodrome119 - t_Runway
+aerodrome119SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome119SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome119ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome120 - t_LandingSpot
+runwayAerodrome120 - t_Runway
+aerodrome120SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome120SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome120ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome121 - t_LandingSpot
+runwayAerodrome121 - t_Runway
+aerodrome121SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome121SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome121ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome122 - t_LandingSpot
+runwayAerodrome122 - t_Runway
+aerodrome122SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome122SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome122ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome123 - t_LandingSpot
+runwayAerodrome123 - t_Runway
+aerodrome123SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome123SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome123ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome124 - t_LandingSpot
+runwayAerodrome124 - t_Runway
+aerodrome124SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome124SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome124ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome125 - t_LandingSpot
+runwayAerodrome125 - t_Runway
+aerodrome125SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome125SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome125ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome126 - t_LandingSpot
+runwayAerodrome126 - t_Runway
+aerodrome126SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome126SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome126ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome127 - t_LandingSpot
+runwayAerodrome127 - t_Runway
+aerodrome127SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome127SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome127ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome128 - t_LandingSpot
+runwayAerodrome128 - t_Runway
+aerodrome128SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome128SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome128ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome129 - t_LandingSpot
+runwayAerodrome129 - t_Runway
+aerodrome129SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome129SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome129ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome130 - t_LandingSpot
+runwayAerodrome130 - t_Runway
+aerodrome130SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome130SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome130ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome131 - t_LandingSpot
+runwayAerodrome131 - t_Runway
+aerodrome131SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome131SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome131ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome132 - t_LandingSpot
+runwayAerodrome132 - t_Runway
+aerodrome132SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome132SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome132ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome133 - t_LandingSpot
+runwayAerodrome133 - t_Runway
+aerodrome133SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome133SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome133ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome134 - t_LandingSpot
+runwayAerodrome134 - t_Runway
+aerodrome134SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome134SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome134ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome135 - t_LandingSpot
+runwayAerodrome135 - t_Runway
+aerodrome135SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome135SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome135ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome136 - t_LandingSpot
+runwayAerodrome136 - t_Runway
+aerodrome136SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome136SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome136ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome137 - t_LandingSpot
+runwayAerodrome137 - t_Runway
+aerodrome137SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome137SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome137ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome138 - t_LandingSpot
+runwayAerodrome138 - t_Runway
+aerodrome138SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome138SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome138ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome139 - t_LandingSpot
+runwayAerodrome139 - t_Runway
+aerodrome139SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome139SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome139ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome140 - t_LandingSpot
+runwayAerodrome140 - t_Runway
+aerodrome140SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome140SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome140ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome141 - t_LandingSpot
+runwayAerodrome141 - t_Runway
+aerodrome141SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome141SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome141ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome142 - t_LandingSpot
+runwayAerodrome142 - t_Runway
+aerodrome142SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome142SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome142ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome143 - t_LandingSpot
+runwayAerodrome143 - t_Runway
+aerodrome143SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome143SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome143ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome144 - t_LandingSpot
+runwayAerodrome144 - t_Runway
+aerodrome144SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome144SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome144ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome145 - t_LandingSpot
+runwayAerodrome145 - t_Runway
+aerodrome145SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome145SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome145ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome146 - t_LandingSpot
+runwayAerodrome146 - t_Runway
+aerodrome146SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome146SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome146ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome147 - t_LandingSpot
+runwayAerodrome147 - t_Runway
+aerodrome147SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome147SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome147ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome148 - t_LandingSpot
+runwayAerodrome148 - t_Runway
+aerodrome148SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome148SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome148ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome149 - t_LandingSpot
+runwayAerodrome149 - t_Runway
+aerodrome149SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome149SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome149ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome150 - t_LandingSpot
+runwayAerodrome150 - t_Runway
+aerodrome150SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome150SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome150ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome151 - t_LandingSpot
+runwayAerodrome151 - t_Runway
+aerodrome151SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome151SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome151ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome152 - t_LandingSpot
+runwayAerodrome152 - t_Runway
+aerodrome152SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome152SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome152ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome153 - t_LandingSpot
+runwayAerodrome153 - t_Runway
+aerodrome153SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome153SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome153ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome154 - t_LandingSpot
+runwayAerodrome154 - t_Runway
+aerodrome154SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome154SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome154ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome155 - t_LandingSpot
+runwayAerodrome155 - t_Runway
+aerodrome155SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome155SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome155ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome156 - t_LandingSpot
+runwayAerodrome156 - t_Runway
+aerodrome156SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome156SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome156ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome157 - t_LandingSpot
+runwayAerodrome157 - t_Runway
+aerodrome157SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome157SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome157ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome158 - t_LandingSpot
+runwayAerodrome158 - t_Runway
+aerodrome158SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome158SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome158ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome159 - t_LandingSpot
+runwayAerodrome159 - t_Runway
+aerodrome159SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome159SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome159ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome160 - t_LandingSpot
+runwayAerodrome160 - t_Runway
+aerodrome160SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome160SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome160ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome161 - t_LandingSpot
+runwayAerodrome161 - t_Runway
+aerodrome161SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome161SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome161ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome162 - t_LandingSpot
+runwayAerodrome162 - t_Runway
+aerodrome162SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome162SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome162ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome163 - t_LandingSpot
+runwayAerodrome163 - t_Runway
+aerodrome163SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome163SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome163ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome164 - t_LandingSpot
+runwayAerodrome164 - t_Runway
+aerodrome164SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome164SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome164ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome165 - t_LandingSpot
+runwayAerodrome165 - t_Runway
+aerodrome165SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome165SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome165ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome166 - t_LandingSpot
+runwayAerodrome166 - t_Runway
+aerodrome166SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome166SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome166ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome167 - t_LandingSpot
+runwayAerodrome167 - t_Runway
+aerodrome167SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome167SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome167ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome168 - t_LandingSpot
+runwayAerodrome168 - t_Runway
+aerodrome168SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome168SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome168ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome169 - t_LandingSpot
+runwayAerodrome169 - t_Runway
+aerodrome169SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome169SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome169ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome170 - t_LandingSpot
+runwayAerodrome170 - t_Runway
+aerodrome170SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome170SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome170ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome171 - t_LandingSpot
+runwayAerodrome171 - t_Runway
+aerodrome171SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome171SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome171ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome172 - t_LandingSpot
+runwayAerodrome172 - t_Runway
+aerodrome172SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome172SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome172ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome173 - t_LandingSpot
+runwayAerodrome173 - t_Runway
+aerodrome173SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome173SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome173ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome174 - t_LandingSpot
+runwayAerodrome174 - t_Runway
+aerodrome174SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome174SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome174ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome175 - t_LandingSpot
+runwayAerodrome175 - t_Runway
+aerodrome175SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome175SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome175ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome176 - t_LandingSpot
+runwayAerodrome176 - t_Runway
+aerodrome176SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome176SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome176ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome177 - t_LandingSpot
+runwayAerodrome177 - t_Runway
+aerodrome177SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome177SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome177ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome178 - t_LandingSpot
+runwayAerodrome178 - t_Runway
+aerodrome178SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome178SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome178ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome179 - t_LandingSpot
+runwayAerodrome179 - t_Runway
+aerodrome179SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome179SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome179ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome180 - t_LandingSpot
+runwayAerodrome180 - t_Runway
+aerodrome180SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome180SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome180ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome181 - t_LandingSpot
+runwayAerodrome181 - t_Runway
+aerodrome181SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome181SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome181ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome182 - t_LandingSpot
+runwayAerodrome182 - t_Runway
+aerodrome182SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome182SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome182ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome183 - t_LandingSpot
+runwayAerodrome183 - t_Runway
+aerodrome183SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome183SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome183ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome184 - t_LandingSpot
+runwayAerodrome184 - t_Runway
+aerodrome184SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome184SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome184ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome185 - t_LandingSpot
+runwayAerodrome185 - t_Runway
+aerodrome185SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome185SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome185ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome186 - t_LandingSpot
+runwayAerodrome186 - t_Runway
+aerodrome186SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome186SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome186ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome187 - t_LandingSpot
+runwayAerodrome187 - t_Runway
+aerodrome187SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome187SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome187ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome188 - t_LandingSpot
+runwayAerodrome188 - t_Runway
+aerodrome188SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome188SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome188ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome189 - t_LandingSpot
+runwayAerodrome189 - t_Runway
+aerodrome189SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome189SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome189ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome190 - t_LandingSpot
+runwayAerodrome190 - t_Runway
+aerodrome190SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome190SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome190ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome191 - t_LandingSpot
+runwayAerodrome191 - t_Runway
+aerodrome191SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome191SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome191ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome192 - t_LandingSpot
+runwayAerodrome192 - t_Runway
+aerodrome192SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome192SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome192ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome193 - t_LandingSpot
+runwayAerodrome193 - t_Runway
+aerodrome193SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome193SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome193ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome194 - t_LandingSpot
+runwayAerodrome194 - t_Runway
+aerodrome194SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome194SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome194ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome195 - t_LandingSpot
+runwayAerodrome195 - t_Runway
+aerodrome195SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome195SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome195ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome196 - t_LandingSpot
+runwayAerodrome196 - t_Runway
+aerodrome196SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome196SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome196ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome197 - t_LandingSpot
+runwayAerodrome197 - t_Runway
+aerodrome197SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome197SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome197ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome198 - t_LandingSpot
+runwayAerodrome198 - t_Runway
+aerodrome198SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome198SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome198ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome199 - t_LandingSpot
+runwayAerodrome199 - t_Runway
+aerodrome199SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome199SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome199ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome200 - t_LandingSpot
+runwayAerodrome200 - t_Runway
+aerodrome200SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome200SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome200ObstructionCondition - t_LandingSpotObstructionCondition
+    )	
+    (:htn
+        :tasks(and (precautionary_land))
+        :ordering()
+        :constraints()
+    )
+    (:init
+        ; turned on during in-flight
+		(p_isOn engine)
+		(p_isOn mixtureControl)
+		(p_pilotInAirplane)
+		(p_isOn fuelGauge)
+		(p_isOn magnetos)
+		(p_isOn master)
+		(p_isOpen throttle)
+		(p_isOn heater)
+		;;;;(not (p_isOpen airvent))
+		(p_extinguisherExist fireExtinguisher)	
+		; flight phases	
+        (p_landingSpotClear aerodrome1)
+;;;(not (p_reachable aerodrome1))
+;;;(not (p_acceptableLandingCondition aerodrome1SurfaceCondition aerodrome1))
+;;;(not (p_acceptableLandingCondition aerodrome1SlopeCondition aerodrome1))
+(p_acceptableLandingCondition aerodrome1ObstructionCondition aerodrome1)
+(p_landingSpotClear aerodrome2)
+(p_reachable aerodrome2)
+(p_acceptableLandingCondition aerodrome2SurfaceCondition aerodrome2)
+;;;(not (p_acceptableLandingCondition aerodrome2SlopeCondition aerodrome2))
+(p_acceptableLandingCondition aerodrome2ObstructionCondition aerodrome2)
+(p_landingSpotClear aerodrome3)
+(p_reachable aerodrome3)
+;;;(not (p_acceptableLandingCondition aerodrome3SurfaceCondition aerodrome3))
+(p_acceptableLandingCondition aerodrome3SlopeCondition aerodrome3)
+(p_acceptableLandingCondition aerodrome3ObstructionCondition aerodrome3)
+(p_landingSpotClear aerodrome4)
+(p_reachable aerodrome4)
+;;;(not (p_acceptableLandingCondition aerodrome4SurfaceCondition aerodrome4))
+(p_acceptableLandingCondition aerodrome4SlopeCondition aerodrome4)
+(p_acceptableLandingCondition aerodrome4ObstructionCondition aerodrome4)
+;;;(not (p_landingSpotClear aerodrome5))
+;;;(not (p_reachable aerodrome5))
+;;;(not (p_acceptableLandingCondition aerodrome5SurfaceCondition aerodrome5))
+(p_acceptableLandingCondition aerodrome5SlopeCondition aerodrome5)
+(p_acceptableLandingCondition aerodrome5ObstructionCondition aerodrome5)
+;;;(not (p_landingSpotClear aerodrome6))
+;;;(not (p_reachable aerodrome6))
+;;;(not (p_acceptableLandingCondition aerodrome6SurfaceCondition aerodrome6))
+(p_acceptableLandingCondition aerodrome6SlopeCondition aerodrome6)
+(p_acceptableLandingCondition aerodrome6ObstructionCondition aerodrome6)
+;;;(not (p_landingSpotClear aerodrome7))
+(p_reachable aerodrome7)
+;;;(not (p_acceptableLandingCondition aerodrome7SurfaceCondition aerodrome7))
+;;;(not (p_acceptableLandingCondition aerodrome7SlopeCondition aerodrome7))
+(p_acceptableLandingCondition aerodrome7ObstructionCondition aerodrome7)
+;;;(not (p_landingSpotClear aerodrome8))
+(p_reachable aerodrome8)
+;;;(not (p_acceptableLandingCondition aerodrome8SurfaceCondition aerodrome8))
+;;;(not (p_acceptableLandingCondition aerodrome8SlopeCondition aerodrome8))
+;;;(not (p_acceptableLandingCondition aerodrome8ObstructionCondition aerodrome8))
+(p_landingSpotClear aerodrome9)
+(p_reachable aerodrome9)
+;;;(not (p_acceptableLandingCondition aerodrome9SurfaceCondition aerodrome9))
+(p_acceptableLandingCondition aerodrome9SlopeCondition aerodrome9)
+;;;(not (p_acceptableLandingCondition aerodrome9ObstructionCondition aerodrome9))
+(p_landingSpotClear aerodrome10)
+(p_reachable aerodrome10)
+(p_acceptableLandingCondition aerodrome10SurfaceCondition aerodrome10)
+(p_acceptableLandingCondition aerodrome10SlopeCondition aerodrome10)
+;;;(not (p_acceptableLandingCondition aerodrome10ObstructionCondition aerodrome10))
+(p_landingSpotClear aerodrome11)
+(p_reachable aerodrome11)
+(p_acceptableLandingCondition aerodrome11SurfaceCondition aerodrome11)
+(p_acceptableLandingCondition aerodrome11SlopeCondition aerodrome11)
+;;;(not (p_acceptableLandingCondition aerodrome11ObstructionCondition aerodrome11))
+;;;(not (p_landingSpotClear aerodrome12))
+(p_reachable aerodrome12)
+(p_acceptableLandingCondition aerodrome12SurfaceCondition aerodrome12)
+(p_acceptableLandingCondition aerodrome12SlopeCondition aerodrome12)
+;;;(not (p_acceptableLandingCondition aerodrome12ObstructionCondition aerodrome12))
+(p_landingSpotClear aerodrome13)
+(p_reachable aerodrome13)
+;;;(not (p_acceptableLandingCondition aerodrome13SurfaceCondition aerodrome13))
+(p_acceptableLandingCondition aerodrome13SlopeCondition aerodrome13)
+;;;(not (p_acceptableLandingCondition aerodrome13ObstructionCondition aerodrome13))
+(p_landingSpotClear aerodrome14)
+;;;(not (p_reachable aerodrome14))
+;;;(not (p_acceptableLandingCondition aerodrome14SurfaceCondition aerodrome14))
+(p_acceptableLandingCondition aerodrome14SlopeCondition aerodrome14)
+(p_acceptableLandingCondition aerodrome14ObstructionCondition aerodrome14)
+;;;(not (p_landingSpotClear aerodrome15))
+;;;(not (p_reachable aerodrome15))
+(p_acceptableLandingCondition aerodrome15SurfaceCondition aerodrome15)
+;;;(not (p_acceptableLandingCondition aerodrome15SlopeCondition aerodrome15))
+;;;(not (p_acceptableLandingCondition aerodrome15ObstructionCondition aerodrome15))
+;;;(not (p_landingSpotClear aerodrome16))
+;;;(not (p_reachable aerodrome16))
+;;;(not (p_acceptableLandingCondition aerodrome16SurfaceCondition aerodrome16))
+;;;(not (p_acceptableLandingCondition aerodrome16SlopeCondition aerodrome16))
+(p_acceptableLandingCondition aerodrome16ObstructionCondition aerodrome16)
+(p_landingSpotClear aerodrome17)
+;;;(not (p_reachable aerodrome17))
+;;;(not (p_acceptableLandingCondition aerodrome17SurfaceCondition aerodrome17))
+(p_acceptableLandingCondition aerodrome17SlopeCondition aerodrome17)
+;;;(not (p_acceptableLandingCondition aerodrome17ObstructionCondition aerodrome17))
+(p_landingSpotClear aerodrome18)
+(p_reachable aerodrome18)
+;;;(not (p_acceptableLandingCondition aerodrome18SurfaceCondition aerodrome18))
+(p_acceptableLandingCondition aerodrome18SlopeCondition aerodrome18)
+;;;(not (p_acceptableLandingCondition aerodrome18ObstructionCondition aerodrome18))
+;;;(not (p_landingSpotClear aerodrome19))
+(p_reachable aerodrome19)
+(p_acceptableLandingCondition aerodrome19SurfaceCondition aerodrome19)
+(p_acceptableLandingCondition aerodrome19SlopeCondition aerodrome19)
+(p_acceptableLandingCondition aerodrome19ObstructionCondition aerodrome19)
+(p_landingSpotClear aerodrome20)
+;;;(not (p_reachable aerodrome20))
+(p_acceptableLandingCondition aerodrome20SurfaceCondition aerodrome20)
+;;;(not (p_acceptableLandingCondition aerodrome20SlopeCondition aerodrome20))
+(p_acceptableLandingCondition aerodrome20ObstructionCondition aerodrome20)
+(p_landingSpotClear aerodrome21)
+(p_reachable aerodrome21)
+(p_acceptableLandingCondition aerodrome21SurfaceCondition aerodrome21)
+;;;(not (p_acceptableLandingCondition aerodrome21SlopeCondition aerodrome21))
+(p_acceptableLandingCondition aerodrome21ObstructionCondition aerodrome21)
+;;;(not (p_landingSpotClear aerodrome22))
+;;;(not (p_reachable aerodrome22))
+(p_acceptableLandingCondition aerodrome22SurfaceCondition aerodrome22)
+;;;(not (p_acceptableLandingCondition aerodrome22SlopeCondition aerodrome22))
+;;;(not (p_acceptableLandingCondition aerodrome22ObstructionCondition aerodrome22))
+;;;(not (p_landingSpotClear aerodrome23))
+;;;(not (p_reachable aerodrome23))
+;;;(not (p_acceptableLandingCondition aerodrome23SurfaceCondition aerodrome23))
+(p_acceptableLandingCondition aerodrome23SlopeCondition aerodrome23)
+;;;(not (p_acceptableLandingCondition aerodrome23ObstructionCondition aerodrome23))
+(p_landingSpotClear aerodrome24)
+;;;(not (p_reachable aerodrome24))
+(p_acceptableLandingCondition aerodrome24SurfaceCondition aerodrome24)
+;;;(not (p_acceptableLandingCondition aerodrome24SlopeCondition aerodrome24))
+(p_acceptableLandingCondition aerodrome24ObstructionCondition aerodrome24)
+;;;(not (p_landingSpotClear aerodrome25))
+;;;(not (p_reachable aerodrome25))
+;;;(not (p_acceptableLandingCondition aerodrome25SurfaceCondition aerodrome25))
+(p_acceptableLandingCondition aerodrome25SlopeCondition aerodrome25)
+;;;(not (p_acceptableLandingCondition aerodrome25ObstructionCondition aerodrome25))
+;;;(not (p_landingSpotClear aerodrome26))
+;;;(not (p_reachable aerodrome26))
+;;;(not (p_acceptableLandingCondition aerodrome26SurfaceCondition aerodrome26))
+;;;(not (p_acceptableLandingCondition aerodrome26SlopeCondition aerodrome26))
+;;;(not (p_acceptableLandingCondition aerodrome26ObstructionCondition aerodrome26))
+(p_landingSpotClear aerodrome27)
+(p_reachable aerodrome27)
+;;;(not (p_acceptableLandingCondition aerodrome27SurfaceCondition aerodrome27))
+;;;(not (p_acceptableLandingCondition aerodrome27SlopeCondition aerodrome27))
+(p_acceptableLandingCondition aerodrome27ObstructionCondition aerodrome27)
+(p_landingSpotClear aerodrome28)
+(p_reachable aerodrome28)
+(p_acceptableLandingCondition aerodrome28SurfaceCondition aerodrome28)
+(p_acceptableLandingCondition aerodrome28SlopeCondition aerodrome28)
+(p_acceptableLandingCondition aerodrome28ObstructionCondition aerodrome28)
+;;;(not (p_landingSpotClear aerodrome29))
+(p_reachable aerodrome29)
+;;;(not (p_acceptableLandingCondition aerodrome29SurfaceCondition aerodrome29))
+;;;(not (p_acceptableLandingCondition aerodrome29SlopeCondition aerodrome29))
+(p_acceptableLandingCondition aerodrome29ObstructionCondition aerodrome29)
+(p_landingSpotClear aerodrome30)
+(p_reachable aerodrome30)
+;;;(not (p_acceptableLandingCondition aerodrome30SurfaceCondition aerodrome30))
+(p_acceptableLandingCondition aerodrome30SlopeCondition aerodrome30)
+(p_acceptableLandingCondition aerodrome30ObstructionCondition aerodrome30)
+;;;(not (p_landingSpotClear aerodrome31))
+(p_reachable aerodrome31)
+;;;(not (p_acceptableLandingCondition aerodrome31SurfaceCondition aerodrome31))
+(p_acceptableLandingCondition aerodrome31SlopeCondition aerodrome31)
+;;;(not (p_acceptableLandingCondition aerodrome31ObstructionCondition aerodrome31))
+;;;(not (p_landingSpotClear aerodrome32))
+(p_reachable aerodrome32)
+(p_acceptableLandingCondition aerodrome32SurfaceCondition aerodrome32)
+(p_acceptableLandingCondition aerodrome32SlopeCondition aerodrome32)
+(p_acceptableLandingCondition aerodrome32ObstructionCondition aerodrome32)
+(p_landingSpotClear aerodrome33)
+;;;(not (p_reachable aerodrome33))
+;;;(not (p_acceptableLandingCondition aerodrome33SurfaceCondition aerodrome33))
+(p_acceptableLandingCondition aerodrome33SlopeCondition aerodrome33)
+(p_acceptableLandingCondition aerodrome33ObstructionCondition aerodrome33)
+;;;(not (p_landingSpotClear aerodrome34))
+;;;(not (p_reachable aerodrome34))
+;;;(not (p_acceptableLandingCondition aerodrome34SurfaceCondition aerodrome34))
+;;;(not (p_acceptableLandingCondition aerodrome34SlopeCondition aerodrome34))
+(p_acceptableLandingCondition aerodrome34ObstructionCondition aerodrome34)
+(p_landingSpotClear aerodrome35)
+;;;(not (p_reachable aerodrome35))
+;;;(not (p_acceptableLandingCondition aerodrome35SurfaceCondition aerodrome35))
+;;;(not (p_acceptableLandingCondition aerodrome35SlopeCondition aerodrome35))
+(p_acceptableLandingCondition aerodrome35ObstructionCondition aerodrome35)
+(p_landingSpotClear aerodrome36)
+(p_reachable aerodrome36)
+(p_acceptableLandingCondition aerodrome36SurfaceCondition aerodrome36)
+;;;(not (p_acceptableLandingCondition aerodrome36SlopeCondition aerodrome36))
+;;;(not (p_acceptableLandingCondition aerodrome36ObstructionCondition aerodrome36))
+(p_landingSpotClear aerodrome37)
+;;;(not (p_reachable aerodrome37))
+;;;(not (p_acceptableLandingCondition aerodrome37SurfaceCondition aerodrome37))
+;;;(not (p_acceptableLandingCondition aerodrome37SlopeCondition aerodrome37))
+;;;(not (p_acceptableLandingCondition aerodrome37ObstructionCondition aerodrome37))
+(p_landingSpotClear aerodrome38)
+;;;(not (p_reachable aerodrome38))
+(p_acceptableLandingCondition aerodrome38SurfaceCondition aerodrome38)
+;;;(not (p_acceptableLandingCondition aerodrome38SlopeCondition aerodrome38))
+(p_acceptableLandingCondition aerodrome38ObstructionCondition aerodrome38)
+(p_landingSpotClear aerodrome39)
+(p_reachable aerodrome39)
+;;;(not (p_acceptableLandingCondition aerodrome39SurfaceCondition aerodrome39))
+(p_acceptableLandingCondition aerodrome39SlopeCondition aerodrome39)
+;;;(not (p_acceptableLandingCondition aerodrome39ObstructionCondition aerodrome39))
+(p_landingSpotClear aerodrome40)
+(p_reachable aerodrome40)
+;;;(not (p_acceptableLandingCondition aerodrome40SurfaceCondition aerodrome40))
+;;;(not (p_acceptableLandingCondition aerodrome40SlopeCondition aerodrome40))
+;;;(not (p_acceptableLandingCondition aerodrome40ObstructionCondition aerodrome40))
+;;;(not (p_landingSpotClear aerodrome41))
+;;;(not (p_reachable aerodrome41))
+(p_acceptableLandingCondition aerodrome41SurfaceCondition aerodrome41)
+(p_acceptableLandingCondition aerodrome41SlopeCondition aerodrome41)
+;;;(not (p_acceptableLandingCondition aerodrome41ObstructionCondition aerodrome41))
+;;;(not (p_landingSpotClear aerodrome42))
+(p_reachable aerodrome42)
+;;;(not (p_acceptableLandingCondition aerodrome42SurfaceCondition aerodrome42))
+(p_acceptableLandingCondition aerodrome42SlopeCondition aerodrome42)
+;;;(not (p_acceptableLandingCondition aerodrome42ObstructionCondition aerodrome42))
+;;;(not (p_landingSpotClear aerodrome43))
+(p_reachable aerodrome43)
+;;;(not (p_acceptableLandingCondition aerodrome43SurfaceCondition aerodrome43))
+(p_acceptableLandingCondition aerodrome43SlopeCondition aerodrome43)
+(p_acceptableLandingCondition aerodrome43ObstructionCondition aerodrome43)
+;;;(not (p_landingSpotClear aerodrome44))
+(p_reachable aerodrome44)
+;;;(not (p_acceptableLandingCondition aerodrome44SurfaceCondition aerodrome44))
+;;;(not (p_acceptableLandingCondition aerodrome44SlopeCondition aerodrome44))
+;;;(not (p_acceptableLandingCondition aerodrome44ObstructionCondition aerodrome44))
+(p_landingSpotClear aerodrome45)
+;;;(not (p_reachable aerodrome45))
+;;;(not (p_acceptableLandingCondition aerodrome45SurfaceCondition aerodrome45))
+;;;(not (p_acceptableLandingCondition aerodrome45SlopeCondition aerodrome45))
+;;;(not (p_acceptableLandingCondition aerodrome45ObstructionCondition aerodrome45))
+;;;(not (p_landingSpotClear aerodrome46))
+(p_reachable aerodrome46)
+(p_acceptableLandingCondition aerodrome46SurfaceCondition aerodrome46)
+;;;(not (p_acceptableLandingCondition aerodrome46SlopeCondition aerodrome46))
+(p_acceptableLandingCondition aerodrome46ObstructionCondition aerodrome46)
+(p_landingSpotClear aerodrome47)
+;;;(not (p_reachable aerodrome47))
+(p_acceptableLandingCondition aerodrome47SurfaceCondition aerodrome47)
+;;;(not (p_acceptableLandingCondition aerodrome47SlopeCondition aerodrome47))
+;;;(not (p_acceptableLandingCondition aerodrome47ObstructionCondition aerodrome47))
+(p_landingSpotClear aerodrome48)
+(p_reachable aerodrome48)
+;;;(not (p_acceptableLandingCondition aerodrome48SurfaceCondition aerodrome48))
+;;;(not (p_acceptableLandingCondition aerodrome48SlopeCondition aerodrome48))
+(p_acceptableLandingCondition aerodrome48ObstructionCondition aerodrome48)
+;;;(not (p_landingSpotClear aerodrome49))
+(p_reachable aerodrome49)
+(p_acceptableLandingCondition aerodrome49SurfaceCondition aerodrome49)
+;;;(not (p_acceptableLandingCondition aerodrome49SlopeCondition aerodrome49))
+;;;(not (p_acceptableLandingCondition aerodrome49ObstructionCondition aerodrome49))
+(p_landingSpotClear aerodrome50)
+;;;(not (p_reachable aerodrome50))
+;;;(not (p_acceptableLandingCondition aerodrome50SurfaceCondition aerodrome50))
+(p_acceptableLandingCondition aerodrome50SlopeCondition aerodrome50)
+(p_acceptableLandingCondition aerodrome50ObstructionCondition aerodrome50)
+(p_landingSpotClear aerodrome51)
+(p_reachable aerodrome51)
+;;;(not (p_acceptableLandingCondition aerodrome51SurfaceCondition aerodrome51))
+(p_acceptableLandingCondition aerodrome51SlopeCondition aerodrome51)
+(p_acceptableLandingCondition aerodrome51ObstructionCondition aerodrome51)
+;;;(not (p_landingSpotClear aerodrome52))
+(p_reachable aerodrome52)
+(p_acceptableLandingCondition aerodrome52SurfaceCondition aerodrome52)
+;;;(not (p_acceptableLandingCondition aerodrome52SlopeCondition aerodrome52))
+(p_acceptableLandingCondition aerodrome52ObstructionCondition aerodrome52)
+;;;(not (p_landingSpotClear aerodrome53))
+;;;(not (p_reachable aerodrome53))
+;;;(not (p_acceptableLandingCondition aerodrome53SurfaceCondition aerodrome53))
+;;;(not (p_acceptableLandingCondition aerodrome53SlopeCondition aerodrome53))
+(p_acceptableLandingCondition aerodrome53ObstructionCondition aerodrome53)
+(p_landingSpotClear aerodrome54)
+(p_reachable aerodrome54)
+(p_acceptableLandingCondition aerodrome54SurfaceCondition aerodrome54)
+(p_acceptableLandingCondition aerodrome54SlopeCondition aerodrome54)
+(p_acceptableLandingCondition aerodrome54ObstructionCondition aerodrome54)
+(p_landingSpotClear aerodrome55)
+(p_reachable aerodrome55)
+(p_acceptableLandingCondition aerodrome55SurfaceCondition aerodrome55)
+;;;(not (p_acceptableLandingCondition aerodrome55SlopeCondition aerodrome55))
+;;;(not (p_acceptableLandingCondition aerodrome55ObstructionCondition aerodrome55))
+;;;(not (p_landingSpotClear aerodrome56))
+;;;(not (p_reachable aerodrome56))
+;;;(not (p_acceptableLandingCondition aerodrome56SurfaceCondition aerodrome56))
+(p_acceptableLandingCondition aerodrome56SlopeCondition aerodrome56)
+;;;(not (p_acceptableLandingCondition aerodrome56ObstructionCondition aerodrome56))
+(p_landingSpotClear aerodrome57)
+(p_reachable aerodrome57)
+(p_acceptableLandingCondition aerodrome57SurfaceCondition aerodrome57)
+;;;(not (p_acceptableLandingCondition aerodrome57SlopeCondition aerodrome57))
+(p_acceptableLandingCondition aerodrome57ObstructionCondition aerodrome57)
+;;;(not (p_landingSpotClear aerodrome58))
+;;;(not (p_reachable aerodrome58))
+(p_acceptableLandingCondition aerodrome58SurfaceCondition aerodrome58)
+(p_acceptableLandingCondition aerodrome58SlopeCondition aerodrome58)
+;;;(not (p_acceptableLandingCondition aerodrome58ObstructionCondition aerodrome58))
+;;;(not (p_landingSpotClear aerodrome59))
+;;;(not (p_reachable aerodrome59))
+;;;(not (p_acceptableLandingCondition aerodrome59SurfaceCondition aerodrome59))
+;;;(not (p_acceptableLandingCondition aerodrome59SlopeCondition aerodrome59))
+;;;(not (p_acceptableLandingCondition aerodrome59ObstructionCondition aerodrome59))
+(p_landingSpotClear aerodrome60)
+(p_reachable aerodrome60)
+(p_acceptableLandingCondition aerodrome60SurfaceCondition aerodrome60)
+;;;(not (p_acceptableLandingCondition aerodrome60SlopeCondition aerodrome60))
+;;;(not (p_acceptableLandingCondition aerodrome60ObstructionCondition aerodrome60))
+(p_landingSpotClear aerodrome61)
+(p_reachable aerodrome61)
+;;;(not (p_acceptableLandingCondition aerodrome61SurfaceCondition aerodrome61))
+(p_acceptableLandingCondition aerodrome61SlopeCondition aerodrome61)
+(p_acceptableLandingCondition aerodrome61ObstructionCondition aerodrome61)
+(p_landingSpotClear aerodrome62)
+;;;(not (p_reachable aerodrome62))
+;;;(not (p_acceptableLandingCondition aerodrome62SurfaceCondition aerodrome62))
+;;;(not (p_acceptableLandingCondition aerodrome62SlopeCondition aerodrome62))
+;;;(not (p_acceptableLandingCondition aerodrome62ObstructionCondition aerodrome62))
+(p_landingSpotClear aerodrome63)
+;;;(not (p_reachable aerodrome63))
+;;;(not (p_acceptableLandingCondition aerodrome63SurfaceCondition aerodrome63))
+;;;(not (p_acceptableLandingCondition aerodrome63SlopeCondition aerodrome63))
+(p_acceptableLandingCondition aerodrome63ObstructionCondition aerodrome63)
+;;;(not (p_landingSpotClear aerodrome64))
+;;;(not (p_reachable aerodrome64))
+;;;(not (p_acceptableLandingCondition aerodrome64SurfaceCondition aerodrome64))
+(p_acceptableLandingCondition aerodrome64SlopeCondition aerodrome64)
+;;;(not (p_acceptableLandingCondition aerodrome64ObstructionCondition aerodrome64))
+;;;(not (p_landingSpotClear aerodrome65))
+(p_reachable aerodrome65)
+(p_acceptableLandingCondition aerodrome65SurfaceCondition aerodrome65)
+;;;(not (p_acceptableLandingCondition aerodrome65SlopeCondition aerodrome65))
+(p_acceptableLandingCondition aerodrome65ObstructionCondition aerodrome65)
+(p_landingSpotClear aerodrome66)
+(p_reachable aerodrome66)
+;;;(not (p_acceptableLandingCondition aerodrome66SurfaceCondition aerodrome66))
+;;;(not (p_acceptableLandingCondition aerodrome66SlopeCondition aerodrome66))
+(p_acceptableLandingCondition aerodrome66ObstructionCondition aerodrome66)
+;;;(not (p_landingSpotClear aerodrome67))
+;;;(not (p_reachable aerodrome67))
+;;;(not (p_acceptableLandingCondition aerodrome67SurfaceCondition aerodrome67))
+;;;(not (p_acceptableLandingCondition aerodrome67SlopeCondition aerodrome67))
+;;;(not (p_acceptableLandingCondition aerodrome67ObstructionCondition aerodrome67))
+(p_landingSpotClear aerodrome68)
+;;;(not (p_reachable aerodrome68))
+(p_acceptableLandingCondition aerodrome68SurfaceCondition aerodrome68)
+;;;(not (p_acceptableLandingCondition aerodrome68SlopeCondition aerodrome68))
+;;;(not (p_acceptableLandingCondition aerodrome68ObstructionCondition aerodrome68))
+;;;(not (p_landingSpotClear aerodrome69))
+;;;(not (p_reachable aerodrome69))
+(p_acceptableLandingCondition aerodrome69SurfaceCondition aerodrome69)
+(p_acceptableLandingCondition aerodrome69SlopeCondition aerodrome69)
+;;;(not (p_acceptableLandingCondition aerodrome69ObstructionCondition aerodrome69))
+;;;(not (p_landingSpotClear aerodrome70))
+;;;(not (p_reachable aerodrome70))
+;;;(not (p_acceptableLandingCondition aerodrome70SurfaceCondition aerodrome70))
+(p_acceptableLandingCondition aerodrome70SlopeCondition aerodrome70)
+(p_acceptableLandingCondition aerodrome70ObstructionCondition aerodrome70)
+(p_landingSpotClear aerodrome71)
+;;;(not (p_reachable aerodrome71))
+;;;(not (p_acceptableLandingCondition aerodrome71SurfaceCondition aerodrome71))
+(p_acceptableLandingCondition aerodrome71SlopeCondition aerodrome71)
+;;;(not (p_acceptableLandingCondition aerodrome71ObstructionCondition aerodrome71))
+;;;(not (p_landingSpotClear aerodrome72))
+;;;(not (p_reachable aerodrome72))
+(p_acceptableLandingCondition aerodrome72SurfaceCondition aerodrome72)
+(p_acceptableLandingCondition aerodrome72SlopeCondition aerodrome72)
+(p_acceptableLandingCondition aerodrome72ObstructionCondition aerodrome72)
+(p_landingSpotClear aerodrome73)
+(p_reachable aerodrome73)
+(p_acceptableLandingCondition aerodrome73SurfaceCondition aerodrome73)
+;;;(not (p_acceptableLandingCondition aerodrome73SlopeCondition aerodrome73))
+(p_acceptableLandingCondition aerodrome73ObstructionCondition aerodrome73)
+;;;(not (p_landingSpotClear aerodrome74))
+(p_reachable aerodrome74)
+;;;(not (p_acceptableLandingCondition aerodrome74SurfaceCondition aerodrome74))
+(p_acceptableLandingCondition aerodrome74SlopeCondition aerodrome74)
+;;;(not (p_acceptableLandingCondition aerodrome74ObstructionCondition aerodrome74))
+;;;(not (p_landingSpotClear aerodrome75))
+(p_reachable aerodrome75)
+;;;(not (p_acceptableLandingCondition aerodrome75SurfaceCondition aerodrome75))
+;;;(not (p_acceptableLandingCondition aerodrome75SlopeCondition aerodrome75))
+;;;(not (p_acceptableLandingCondition aerodrome75ObstructionCondition aerodrome75))
+(p_landingSpotClear aerodrome76)
+;;;(not (p_reachable aerodrome76))
+;;;(not (p_acceptableLandingCondition aerodrome76SurfaceCondition aerodrome76))
+(p_acceptableLandingCondition aerodrome76SlopeCondition aerodrome76)
+;;;(not (p_acceptableLandingCondition aerodrome76ObstructionCondition aerodrome76))
+;;;(not (p_landingSpotClear aerodrome77))
+(p_reachable aerodrome77)
+;;;(not (p_acceptableLandingCondition aerodrome77SurfaceCondition aerodrome77))
+(p_acceptableLandingCondition aerodrome77SlopeCondition aerodrome77)
+(p_acceptableLandingCondition aerodrome77ObstructionCondition aerodrome77)
+(p_landingSpotClear aerodrome78)
+(p_reachable aerodrome78)
+(p_acceptableLandingCondition aerodrome78SurfaceCondition aerodrome78)
+(p_acceptableLandingCondition aerodrome78SlopeCondition aerodrome78)
+(p_acceptableLandingCondition aerodrome78ObstructionCondition aerodrome78)
+(p_landingSpotClear aerodrome79)
+;;;(not (p_reachable aerodrome79))
+(p_acceptableLandingCondition aerodrome79SurfaceCondition aerodrome79)
+;;;(not (p_acceptableLandingCondition aerodrome79SlopeCondition aerodrome79))
+;;;(not (p_acceptableLandingCondition aerodrome79ObstructionCondition aerodrome79))
+;;;(not (p_landingSpotClear aerodrome80))
+;;;(not (p_reachable aerodrome80))
+(p_acceptableLandingCondition aerodrome80SurfaceCondition aerodrome80)
+;;;(not (p_acceptableLandingCondition aerodrome80SlopeCondition aerodrome80))
+(p_acceptableLandingCondition aerodrome80ObstructionCondition aerodrome80)
+(p_landingSpotClear aerodrome81)
+;;;(not (p_reachable aerodrome81))
+(p_acceptableLandingCondition aerodrome81SurfaceCondition aerodrome81)
+(p_acceptableLandingCondition aerodrome81SlopeCondition aerodrome81)
+(p_acceptableLandingCondition aerodrome81ObstructionCondition aerodrome81)
+(p_landingSpotClear aerodrome82)
+(p_reachable aerodrome82)
+;;;(not (p_acceptableLandingCondition aerodrome82SurfaceCondition aerodrome82))
+(p_acceptableLandingCondition aerodrome82SlopeCondition aerodrome82)
+;;;(not (p_acceptableLandingCondition aerodrome82ObstructionCondition aerodrome82))
+;;;(not (p_landingSpotClear aerodrome83))
+;;;(not (p_reachable aerodrome83))
+(p_acceptableLandingCondition aerodrome83SurfaceCondition aerodrome83)
+;;;(not (p_acceptableLandingCondition aerodrome83SlopeCondition aerodrome83))
+;;;(not (p_acceptableLandingCondition aerodrome83ObstructionCondition aerodrome83))
+;;;(not (p_landingSpotClear aerodrome84))
+;;;(not (p_reachable aerodrome84))
+(p_acceptableLandingCondition aerodrome84SurfaceCondition aerodrome84)
+(p_acceptableLandingCondition aerodrome84SlopeCondition aerodrome84)
+;;;(not (p_acceptableLandingCondition aerodrome84ObstructionCondition aerodrome84))
+(p_landingSpotClear aerodrome85)
+(p_reachable aerodrome85)
+(p_acceptableLandingCondition aerodrome85SurfaceCondition aerodrome85)
+(p_acceptableLandingCondition aerodrome85SlopeCondition aerodrome85)
+(p_acceptableLandingCondition aerodrome85ObstructionCondition aerodrome85)
+;;;(not (p_landingSpotClear aerodrome86))
+(p_reachable aerodrome86)
+(p_acceptableLandingCondition aerodrome86SurfaceCondition aerodrome86)
+;;;(not (p_acceptableLandingCondition aerodrome86SlopeCondition aerodrome86))
+;;;(not (p_acceptableLandingCondition aerodrome86ObstructionCondition aerodrome86))
+;;;(not (p_landingSpotClear aerodrome87))
+(p_reachable aerodrome87)
+(p_acceptableLandingCondition aerodrome87SurfaceCondition aerodrome87)
+;;;(not (p_acceptableLandingCondition aerodrome87SlopeCondition aerodrome87))
+(p_acceptableLandingCondition aerodrome87ObstructionCondition aerodrome87)
+(p_landingSpotClear aerodrome88)
+(p_reachable aerodrome88)
+(p_acceptableLandingCondition aerodrome88SurfaceCondition aerodrome88)
+;;;(not (p_acceptableLandingCondition aerodrome88SlopeCondition aerodrome88))
+;;;(not (p_acceptableLandingCondition aerodrome88ObstructionCondition aerodrome88))
+(p_landingSpotClear aerodrome89)
+(p_reachable aerodrome89)
+;;;(not (p_acceptableLandingCondition aerodrome89SurfaceCondition aerodrome89))
+;;;(not (p_acceptableLandingCondition aerodrome89SlopeCondition aerodrome89))
+;;;(not (p_acceptableLandingCondition aerodrome89ObstructionCondition aerodrome89))
+(p_landingSpotClear aerodrome90)
+(p_reachable aerodrome90)
+;;;(not (p_acceptableLandingCondition aerodrome90SurfaceCondition aerodrome90))
+;;;(not (p_acceptableLandingCondition aerodrome90SlopeCondition aerodrome90))
+(p_acceptableLandingCondition aerodrome90ObstructionCondition aerodrome90)
+;;;(not (p_landingSpotClear aerodrome91))
+;;;(not (p_reachable aerodrome91))
+(p_acceptableLandingCondition aerodrome91SurfaceCondition aerodrome91)
+(p_acceptableLandingCondition aerodrome91SlopeCondition aerodrome91)
+(p_acceptableLandingCondition aerodrome91ObstructionCondition aerodrome91)
+;;;(not (p_landingSpotClear aerodrome92))
+;;;(not (p_reachable aerodrome92))
+(p_acceptableLandingCondition aerodrome92SurfaceCondition aerodrome92)
+(p_acceptableLandingCondition aerodrome92SlopeCondition aerodrome92)
+;;;(not (p_acceptableLandingCondition aerodrome92ObstructionCondition aerodrome92))
+;;;(not (p_landingSpotClear aerodrome93))
+;;;(not (p_reachable aerodrome93))
+(p_acceptableLandingCondition aerodrome93SurfaceCondition aerodrome93)
+(p_acceptableLandingCondition aerodrome93SlopeCondition aerodrome93)
+(p_acceptableLandingCondition aerodrome93ObstructionCondition aerodrome93)
+(p_landingSpotClear aerodrome94)
+;;;(not (p_reachable aerodrome94))
+;;;(not (p_acceptableLandingCondition aerodrome94SurfaceCondition aerodrome94))
+;;;(not (p_acceptableLandingCondition aerodrome94SlopeCondition aerodrome94))
+;;;(not (p_acceptableLandingCondition aerodrome94ObstructionCondition aerodrome94))
+(p_landingSpotClear aerodrome95)
+;;;(not (p_reachable aerodrome95))
+;;;(not (p_acceptableLandingCondition aerodrome95SurfaceCondition aerodrome95))
+(p_acceptableLandingCondition aerodrome95SlopeCondition aerodrome95)
+(p_acceptableLandingCondition aerodrome95ObstructionCondition aerodrome95)
+(p_landingSpotClear aerodrome96)
+;;;(not (p_reachable aerodrome96))
+(p_acceptableLandingCondition aerodrome96SurfaceCondition aerodrome96)
+(p_acceptableLandingCondition aerodrome96SlopeCondition aerodrome96)
+(p_acceptableLandingCondition aerodrome96ObstructionCondition aerodrome96)
+;;;(not (p_landingSpotClear aerodrome97))
+(p_reachable aerodrome97)
+;;;(not (p_acceptableLandingCondition aerodrome97SurfaceCondition aerodrome97))
+;;;(not (p_acceptableLandingCondition aerodrome97SlopeCondition aerodrome97))
+;;;(not (p_acceptableLandingCondition aerodrome97ObstructionCondition aerodrome97))
+;;;(not (p_landingSpotClear aerodrome98))
+(p_reachable aerodrome98)
+;;;(not (p_acceptableLandingCondition aerodrome98SurfaceCondition aerodrome98))
+(p_acceptableLandingCondition aerodrome98SlopeCondition aerodrome98)
+;;;(not (p_acceptableLandingCondition aerodrome98ObstructionCondition aerodrome98))
+;;;(not (p_landingSpotClear aerodrome99))
+(p_reachable aerodrome99)
+(p_acceptableLandingCondition aerodrome99SurfaceCondition aerodrome99)
+(p_acceptableLandingCondition aerodrome99SlopeCondition aerodrome99)
+(p_acceptableLandingCondition aerodrome99ObstructionCondition aerodrome99)
+;;;(not (p_landingSpotClear aerodrome100))
+(p_reachable aerodrome100)
+;;;(not (p_acceptableLandingCondition aerodrome100SurfaceCondition aerodrome100))
+(p_acceptableLandingCondition aerodrome100SlopeCondition aerodrome100)
+;;;(not (p_acceptableLandingCondition aerodrome100ObstructionCondition aerodrome100))
+(p_landingSpotClear aerodrome101)
+(p_reachable aerodrome101)
+;;;(not (p_acceptableLandingCondition aerodrome101SurfaceCondition aerodrome101))
+(p_acceptableLandingCondition aerodrome101SlopeCondition aerodrome101)
+;;;(not (p_acceptableLandingCondition aerodrome101ObstructionCondition aerodrome101))
+;;;(not (p_landingSpotClear aerodrome102))
+;;;(not (p_reachable aerodrome102))
+(p_acceptableLandingCondition aerodrome102SurfaceCondition aerodrome102)
+(p_acceptableLandingCondition aerodrome102SlopeCondition aerodrome102)
+(p_acceptableLandingCondition aerodrome102ObstructionCondition aerodrome102)
+(p_landingSpotClear aerodrome103)
+(p_reachable aerodrome103)
+;;;(not (p_acceptableLandingCondition aerodrome103SurfaceCondition aerodrome103))
+;;;(not (p_acceptableLandingCondition aerodrome103SlopeCondition aerodrome103))
+;;;(not (p_acceptableLandingCondition aerodrome103ObstructionCondition aerodrome103))
+(p_landingSpotClear aerodrome104)
+;;;(not (p_reachable aerodrome104))
+(p_acceptableLandingCondition aerodrome104SurfaceCondition aerodrome104)
+;;;(not (p_acceptableLandingCondition aerodrome104SlopeCondition aerodrome104))
+;;;(not (p_acceptableLandingCondition aerodrome104ObstructionCondition aerodrome104))
+(p_landingSpotClear aerodrome105)
+;;;(not (p_reachable aerodrome105))
+;;;(not (p_acceptableLandingCondition aerodrome105SurfaceCondition aerodrome105))
+(p_acceptableLandingCondition aerodrome105SlopeCondition aerodrome105)
+(p_acceptableLandingCondition aerodrome105ObstructionCondition aerodrome105)
+;;;(not (p_landingSpotClear aerodrome106))
+(p_reachable aerodrome106)
+(p_acceptableLandingCondition aerodrome106SurfaceCondition aerodrome106)
+;;;(not (p_acceptableLandingCondition aerodrome106SlopeCondition aerodrome106))
+(p_acceptableLandingCondition aerodrome106ObstructionCondition aerodrome106)
+(p_landingSpotClear aerodrome107)
+;;;(not (p_reachable aerodrome107))
+;;;(not (p_acceptableLandingCondition aerodrome107SurfaceCondition aerodrome107))
+;;;(not (p_acceptableLandingCondition aerodrome107SlopeCondition aerodrome107))
+;;;(not (p_acceptableLandingCondition aerodrome107ObstructionCondition aerodrome107))
+(p_landingSpotClear aerodrome108)
+;;;(not (p_reachable aerodrome108))
+(p_acceptableLandingCondition aerodrome108SurfaceCondition aerodrome108)
+;;;(not (p_acceptableLandingCondition aerodrome108SlopeCondition aerodrome108))
+(p_acceptableLandingCondition aerodrome108ObstructionCondition aerodrome108)
+(p_landingSpotClear aerodrome109)
+;;;(not (p_reachable aerodrome109))
+;;;(not (p_acceptableLandingCondition aerodrome109SurfaceCondition aerodrome109))
+;;;(not (p_acceptableLandingCondition aerodrome109SlopeCondition aerodrome109))
+(p_acceptableLandingCondition aerodrome109ObstructionCondition aerodrome109)
+(p_landingSpotClear aerodrome110)
+(p_reachable aerodrome110)
+(p_acceptableLandingCondition aerodrome110SurfaceCondition aerodrome110)
+(p_acceptableLandingCondition aerodrome110SlopeCondition aerodrome110)
+(p_acceptableLandingCondition aerodrome110ObstructionCondition aerodrome110)
+;;;(not (p_landingSpotClear aerodrome111))
+;;;(not (p_reachable aerodrome111))
+;;;(not (p_acceptableLandingCondition aerodrome111SurfaceCondition aerodrome111))
+(p_acceptableLandingCondition aerodrome111SlopeCondition aerodrome111)
+;;;(not (p_acceptableLandingCondition aerodrome111ObstructionCondition aerodrome111))
+(p_landingSpotClear aerodrome112)
+(p_reachable aerodrome112)
+(p_acceptableLandingCondition aerodrome112SurfaceCondition aerodrome112)
+;;;(not (p_acceptableLandingCondition aerodrome112SlopeCondition aerodrome112))
+(p_acceptableLandingCondition aerodrome112ObstructionCondition aerodrome112)
+(p_landingSpotClear aerodrome113)
+;;;(not (p_reachable aerodrome113))
+(p_acceptableLandingCondition aerodrome113SurfaceCondition aerodrome113)
+(p_acceptableLandingCondition aerodrome113SlopeCondition aerodrome113)
+(p_acceptableLandingCondition aerodrome113ObstructionCondition aerodrome113)
+;;;(not (p_landingSpotClear aerodrome114))
+(p_reachable aerodrome114)
+(p_acceptableLandingCondition aerodrome114SurfaceCondition aerodrome114)
+(p_acceptableLandingCondition aerodrome114SlopeCondition aerodrome114)
+;;;(not (p_acceptableLandingCondition aerodrome114ObstructionCondition aerodrome114))
+;;;(not (p_landingSpotClear aerodrome115))
+(p_reachable aerodrome115)
+(p_acceptableLandingCondition aerodrome115SurfaceCondition aerodrome115)
+;;;(not (p_acceptableLandingCondition aerodrome115SlopeCondition aerodrome115))
+(p_acceptableLandingCondition aerodrome115ObstructionCondition aerodrome115)
+;;;(not (p_landingSpotClear aerodrome116))
+;;;(not (p_reachable aerodrome116))
+;;;(not (p_acceptableLandingCondition aerodrome116SurfaceCondition aerodrome116))
+;;;(not (p_acceptableLandingCondition aerodrome116SlopeCondition aerodrome116))
+(p_acceptableLandingCondition aerodrome116ObstructionCondition aerodrome116)
+(p_landingSpotClear aerodrome117)
+;;;(not (p_reachable aerodrome117))
+(p_acceptableLandingCondition aerodrome117SurfaceCondition aerodrome117)
+(p_acceptableLandingCondition aerodrome117SlopeCondition aerodrome117)
+;;;(not (p_acceptableLandingCondition aerodrome117ObstructionCondition aerodrome117))
+(p_landingSpotClear aerodrome118)
+;;;(not (p_reachable aerodrome118))
+(p_acceptableLandingCondition aerodrome118SurfaceCondition aerodrome118)
+(p_acceptableLandingCondition aerodrome118SlopeCondition aerodrome118)
+;;;(not (p_acceptableLandingCondition aerodrome118ObstructionCondition aerodrome118))
+;;;(not (p_landingSpotClear aerodrome119))
+;;;(not (p_reachable aerodrome119))
+(p_acceptableLandingCondition aerodrome119SurfaceCondition aerodrome119)
+;;;(not (p_acceptableLandingCondition aerodrome119SlopeCondition aerodrome119))
+(p_acceptableLandingCondition aerodrome119ObstructionCondition aerodrome119)
+;;;(not (p_landingSpotClear aerodrome120))
+(p_reachable aerodrome120)
+;;;(not (p_acceptableLandingCondition aerodrome120SurfaceCondition aerodrome120))
+(p_acceptableLandingCondition aerodrome120SlopeCondition aerodrome120)
+(p_acceptableLandingCondition aerodrome120ObstructionCondition aerodrome120)
+;;;(not (p_landingSpotClear aerodrome121))
+;;;(not (p_reachable aerodrome121))
+;;;(not (p_acceptableLandingCondition aerodrome121SurfaceCondition aerodrome121))
+(p_acceptableLandingCondition aerodrome121SlopeCondition aerodrome121)
+(p_acceptableLandingCondition aerodrome121ObstructionCondition aerodrome121)
+;;;(not (p_landingSpotClear aerodrome122))
+(p_reachable aerodrome122)
+;;;(not (p_acceptableLandingCondition aerodrome122SurfaceCondition aerodrome122))
+(p_acceptableLandingCondition aerodrome122SlopeCondition aerodrome122)
+;;;(not (p_acceptableLandingCondition aerodrome122ObstructionCondition aerodrome122))
+(p_landingSpotClear aerodrome123)
+(p_reachable aerodrome123)
+;;;(not (p_acceptableLandingCondition aerodrome123SurfaceCondition aerodrome123))
+(p_acceptableLandingCondition aerodrome123SlopeCondition aerodrome123)
+(p_acceptableLandingCondition aerodrome123ObstructionCondition aerodrome123)
+(p_landingSpotClear aerodrome124)
+;;;(not (p_reachable aerodrome124))
+;;;(not (p_acceptableLandingCondition aerodrome124SurfaceCondition aerodrome124))
+(p_acceptableLandingCondition aerodrome124SlopeCondition aerodrome124)
+(p_acceptableLandingCondition aerodrome124ObstructionCondition aerodrome124)
+;;;(not (p_landingSpotClear aerodrome125))
+(p_reachable aerodrome125)
+(p_acceptableLandingCondition aerodrome125SurfaceCondition aerodrome125)
+(p_acceptableLandingCondition aerodrome125SlopeCondition aerodrome125)
+(p_acceptableLandingCondition aerodrome125ObstructionCondition aerodrome125)
+;;;(not (p_landingSpotClear aerodrome126))
+(p_reachable aerodrome126)
+(p_acceptableLandingCondition aerodrome126SurfaceCondition aerodrome126)
+(p_acceptableLandingCondition aerodrome126SlopeCondition aerodrome126)
+(p_acceptableLandingCondition aerodrome126ObstructionCondition aerodrome126)
+(p_landingSpotClear aerodrome127)
+(p_reachable aerodrome127)
+(p_acceptableLandingCondition aerodrome127SurfaceCondition aerodrome127)
+(p_acceptableLandingCondition aerodrome127SlopeCondition aerodrome127)
+(p_acceptableLandingCondition aerodrome127ObstructionCondition aerodrome127)
+;;;(not (p_landingSpotClear aerodrome128))
+;;;(not (p_reachable aerodrome128))
+(p_acceptableLandingCondition aerodrome128SurfaceCondition aerodrome128)
+;;;(not (p_acceptableLandingCondition aerodrome128SlopeCondition aerodrome128))
+;;;(not (p_acceptableLandingCondition aerodrome128ObstructionCondition aerodrome128))
+(p_landingSpotClear aerodrome129)
+;;;(not (p_reachable aerodrome129))
+;;;(not (p_acceptableLandingCondition aerodrome129SurfaceCondition aerodrome129))
+;;;(not (p_acceptableLandingCondition aerodrome129SlopeCondition aerodrome129))
+(p_acceptableLandingCondition aerodrome129ObstructionCondition aerodrome129)
+(p_landingSpotClear aerodrome130)
+;;;(not (p_reachable aerodrome130))
+;;;(not (p_acceptableLandingCondition aerodrome130SurfaceCondition aerodrome130))
+;;;(not (p_acceptableLandingCondition aerodrome130SlopeCondition aerodrome130))
+(p_acceptableLandingCondition aerodrome130ObstructionCondition aerodrome130)
+(p_landingSpotClear aerodrome131)
+;;;(not (p_reachable aerodrome131))
+(p_acceptableLandingCondition aerodrome131SurfaceCondition aerodrome131)
+;;;(not (p_acceptableLandingCondition aerodrome131SlopeCondition aerodrome131))
+(p_acceptableLandingCondition aerodrome131ObstructionCondition aerodrome131)
+;;;(not (p_landingSpotClear aerodrome132))
+;;;(not (p_reachable aerodrome132))
+;;;(not (p_acceptableLandingCondition aerodrome132SurfaceCondition aerodrome132))
+(p_acceptableLandingCondition aerodrome132SlopeCondition aerodrome132)
+(p_acceptableLandingCondition aerodrome132ObstructionCondition aerodrome132)
+;;;(not (p_landingSpotClear aerodrome133))
+(p_reachable aerodrome133)
+(p_acceptableLandingCondition aerodrome133SurfaceCondition aerodrome133)
+;;;(not (p_acceptableLandingCondition aerodrome133SlopeCondition aerodrome133))
+;;;(not (p_acceptableLandingCondition aerodrome133ObstructionCondition aerodrome133))
+(p_landingSpotClear aerodrome134)
+(p_reachable aerodrome134)
+;;;(not (p_acceptableLandingCondition aerodrome134SurfaceCondition aerodrome134))
+;;;(not (p_acceptableLandingCondition aerodrome134SlopeCondition aerodrome134))
+(p_acceptableLandingCondition aerodrome134ObstructionCondition aerodrome134)
+(p_landingSpotClear aerodrome135)
+(p_reachable aerodrome135)
+(p_acceptableLandingCondition aerodrome135SurfaceCondition aerodrome135)
+;;;(not (p_acceptableLandingCondition aerodrome135SlopeCondition aerodrome135))
+(p_acceptableLandingCondition aerodrome135ObstructionCondition aerodrome135)
+;;;(not (p_landingSpotClear aerodrome136))
+;;;(not (p_reachable aerodrome136))
+;;;(not (p_acceptableLandingCondition aerodrome136SurfaceCondition aerodrome136))
+;;;(not (p_acceptableLandingCondition aerodrome136SlopeCondition aerodrome136))
+;;;(not (p_acceptableLandingCondition aerodrome136ObstructionCondition aerodrome136))
+(p_landingSpotClear aerodrome137)
+(p_reachable aerodrome137)
+;;;(not (p_acceptableLandingCondition aerodrome137SurfaceCondition aerodrome137))
+;;;(not (p_acceptableLandingCondition aerodrome137SlopeCondition aerodrome137))
+(p_acceptableLandingCondition aerodrome137ObstructionCondition aerodrome137)
+;;;(not (p_landingSpotClear aerodrome138))
+;;;(not (p_reachable aerodrome138))
+;;;(not (p_acceptableLandingCondition aerodrome138SurfaceCondition aerodrome138))
+(p_acceptableLandingCondition aerodrome138SlopeCondition aerodrome138)
+(p_acceptableLandingCondition aerodrome138ObstructionCondition aerodrome138)
+;;;(not (p_landingSpotClear aerodrome139))
+;;;(not (p_reachable aerodrome139))
+(p_acceptableLandingCondition aerodrome139SurfaceCondition aerodrome139)
+;;;(not (p_acceptableLandingCondition aerodrome139SlopeCondition aerodrome139))
+;;;(not (p_acceptableLandingCondition aerodrome139ObstructionCondition aerodrome139))
+;;;(not (p_landingSpotClear aerodrome140))
+(p_reachable aerodrome140)
+(p_acceptableLandingCondition aerodrome140SurfaceCondition aerodrome140)
+(p_acceptableLandingCondition aerodrome140SlopeCondition aerodrome140)
+;;;(not (p_acceptableLandingCondition aerodrome140ObstructionCondition aerodrome140))
+(p_landingSpotClear aerodrome141)
+;;;(not (p_reachable aerodrome141))
+;;;(not (p_acceptableLandingCondition aerodrome141SurfaceCondition aerodrome141))
+;;;(not (p_acceptableLandingCondition aerodrome141SlopeCondition aerodrome141))
+;;;(not (p_acceptableLandingCondition aerodrome141ObstructionCondition aerodrome141))
+(p_landingSpotClear aerodrome142)
+;;;(not (p_reachable aerodrome142))
+(p_acceptableLandingCondition aerodrome142SurfaceCondition aerodrome142)
+(p_acceptableLandingCondition aerodrome142SlopeCondition aerodrome142)
+;;;(not (p_acceptableLandingCondition aerodrome142ObstructionCondition aerodrome142))
+;;;(not (p_landingSpotClear aerodrome143))
+;;;(not (p_reachable aerodrome143))
+(p_acceptableLandingCondition aerodrome143SurfaceCondition aerodrome143)
+;;;(not (p_acceptableLandingCondition aerodrome143SlopeCondition aerodrome143))
+;;;(not (p_acceptableLandingCondition aerodrome143ObstructionCondition aerodrome143))
+;;;(not (p_landingSpotClear aerodrome144))
+(p_reachable aerodrome144)
+;;;(not (p_acceptableLandingCondition aerodrome144SurfaceCondition aerodrome144))
+;;;(not (p_acceptableLandingCondition aerodrome144SlopeCondition aerodrome144))
+;;;(not (p_acceptableLandingCondition aerodrome144ObstructionCondition aerodrome144))
+(p_landingSpotClear aerodrome145)
+(p_reachable aerodrome145)
+(p_acceptableLandingCondition aerodrome145SurfaceCondition aerodrome145)
+(p_acceptableLandingCondition aerodrome145SlopeCondition aerodrome145)
+;;;(not (p_acceptableLandingCondition aerodrome145ObstructionCondition aerodrome145))
+(p_landingSpotClear aerodrome146)
+;;;(not (p_reachable aerodrome146))
+(p_acceptableLandingCondition aerodrome146SurfaceCondition aerodrome146)
+(p_acceptableLandingCondition aerodrome146SlopeCondition aerodrome146)
+;;;(not (p_acceptableLandingCondition aerodrome146ObstructionCondition aerodrome146))
+;;;(not (p_landingSpotClear aerodrome147))
+;;;(not (p_reachable aerodrome147))
+;;;(not (p_acceptableLandingCondition aerodrome147SurfaceCondition aerodrome147))
+;;;(not (p_acceptableLandingCondition aerodrome147SlopeCondition aerodrome147))
+(p_acceptableLandingCondition aerodrome147ObstructionCondition aerodrome147)
+;;;(not (p_landingSpotClear aerodrome148))
+(p_reachable aerodrome148)
+(p_acceptableLandingCondition aerodrome148SurfaceCondition aerodrome148)
+(p_acceptableLandingCondition aerodrome148SlopeCondition aerodrome148)
+(p_acceptableLandingCondition aerodrome148ObstructionCondition aerodrome148)
+;;;(not (p_landingSpotClear aerodrome149))
+;;;(not (p_reachable aerodrome149))
+(p_acceptableLandingCondition aerodrome149SurfaceCondition aerodrome149)
+;;;(not (p_acceptableLandingCondition aerodrome149SlopeCondition aerodrome149))
+;;;(not (p_acceptableLandingCondition aerodrome149ObstructionCondition aerodrome149))
+(p_landingSpotClear aerodrome150)
+;;;(not (p_reachable aerodrome150))
+(p_acceptableLandingCondition aerodrome150SurfaceCondition aerodrome150)
+;;;(not (p_acceptableLandingCondition aerodrome150SlopeCondition aerodrome150))
+;;;(not (p_acceptableLandingCondition aerodrome150ObstructionCondition aerodrome150))
+(p_landingSpotClear aerodrome151)
+;;;(not (p_reachable aerodrome151))
+;;;(not (p_acceptableLandingCondition aerodrome151SurfaceCondition aerodrome151))
+;;;(not (p_acceptableLandingCondition aerodrome151SlopeCondition aerodrome151))
+;;;(not (p_acceptableLandingCondition aerodrome151ObstructionCondition aerodrome151))
+;;;(not (p_landingSpotClear aerodrome152))
+(p_reachable aerodrome152)
+(p_acceptableLandingCondition aerodrome152SurfaceCondition aerodrome152)
+(p_acceptableLandingCondition aerodrome152SlopeCondition aerodrome152)
+;;;(not (p_acceptableLandingCondition aerodrome152ObstructionCondition aerodrome152))
+(p_landingSpotClear aerodrome153)
+(p_reachable aerodrome153)
+(p_acceptableLandingCondition aerodrome153SurfaceCondition aerodrome153)
+;;;(not (p_acceptableLandingCondition aerodrome153SlopeCondition aerodrome153))
+;;;(not (p_acceptableLandingCondition aerodrome153ObstructionCondition aerodrome153))
+(p_landingSpotClear aerodrome154)
+(p_reachable aerodrome154)
+(p_acceptableLandingCondition aerodrome154SurfaceCondition aerodrome154)
+(p_acceptableLandingCondition aerodrome154SlopeCondition aerodrome154)
+(p_acceptableLandingCondition aerodrome154ObstructionCondition aerodrome154)
+;;;(not (p_landingSpotClear aerodrome155))
+;;;(not (p_reachable aerodrome155))
+(p_acceptableLandingCondition aerodrome155SurfaceCondition aerodrome155)
+(p_acceptableLandingCondition aerodrome155SlopeCondition aerodrome155)
+;;;(not (p_acceptableLandingCondition aerodrome155ObstructionCondition aerodrome155))
+(p_landingSpotClear aerodrome156)
+;;;(not (p_reachable aerodrome156))
+(p_acceptableLandingCondition aerodrome156SurfaceCondition aerodrome156)
+(p_acceptableLandingCondition aerodrome156SlopeCondition aerodrome156)
+(p_acceptableLandingCondition aerodrome156ObstructionCondition aerodrome156)
+(p_landingSpotClear aerodrome157)
+(p_reachable aerodrome157)
+;;;(not (p_acceptableLandingCondition aerodrome157SurfaceCondition aerodrome157))
+;;;(not (p_acceptableLandingCondition aerodrome157SlopeCondition aerodrome157))
+;;;(not (p_acceptableLandingCondition aerodrome157ObstructionCondition aerodrome157))
+(p_landingSpotClear aerodrome158)
+;;;(not (p_reachable aerodrome158))
+(p_acceptableLandingCondition aerodrome158SurfaceCondition aerodrome158)
+;;;(not (p_acceptableLandingCondition aerodrome158SlopeCondition aerodrome158))
+;;;(not (p_acceptableLandingCondition aerodrome158ObstructionCondition aerodrome158))
+;;;(not (p_landingSpotClear aerodrome159))
+;;;(not (p_reachable aerodrome159))
+(p_acceptableLandingCondition aerodrome159SurfaceCondition aerodrome159)
+(p_acceptableLandingCondition aerodrome159SlopeCondition aerodrome159)
+;;;(not (p_acceptableLandingCondition aerodrome159ObstructionCondition aerodrome159))
+(p_landingSpotClear aerodrome160)
+;;;(not (p_reachable aerodrome160))
+(p_acceptableLandingCondition aerodrome160SurfaceCondition aerodrome160)
+(p_acceptableLandingCondition aerodrome160SlopeCondition aerodrome160)
+(p_acceptableLandingCondition aerodrome160ObstructionCondition aerodrome160)
+(p_landingSpotClear aerodrome161)
+(p_reachable aerodrome161)
+(p_acceptableLandingCondition aerodrome161SurfaceCondition aerodrome161)
+(p_acceptableLandingCondition aerodrome161SlopeCondition aerodrome161)
+(p_acceptableLandingCondition aerodrome161ObstructionCondition aerodrome161)
+(p_landingSpotClear aerodrome162)
+;;;(not (p_reachable aerodrome162))
+;;;(not (p_acceptableLandingCondition aerodrome162SurfaceCondition aerodrome162))
+(p_acceptableLandingCondition aerodrome162SlopeCondition aerodrome162)
+;;;(not (p_acceptableLandingCondition aerodrome162ObstructionCondition aerodrome162))
+(p_landingSpotClear aerodrome163)
+(p_reachable aerodrome163)
+;;;(not (p_acceptableLandingCondition aerodrome163SurfaceCondition aerodrome163))
+(p_acceptableLandingCondition aerodrome163SlopeCondition aerodrome163)
+(p_acceptableLandingCondition aerodrome163ObstructionCondition aerodrome163)
+(p_landingSpotClear aerodrome164)
+;;;(not (p_reachable aerodrome164))
+;;;(not (p_acceptableLandingCondition aerodrome164SurfaceCondition aerodrome164))
+(p_acceptableLandingCondition aerodrome164SlopeCondition aerodrome164)
+(p_acceptableLandingCondition aerodrome164ObstructionCondition aerodrome164)
+;;;(not (p_landingSpotClear aerodrome165))
+(p_reachable aerodrome165)
+(p_acceptableLandingCondition aerodrome165SurfaceCondition aerodrome165)
+(p_acceptableLandingCondition aerodrome165SlopeCondition aerodrome165)
+;;;(not (p_acceptableLandingCondition aerodrome165ObstructionCondition aerodrome165))
+(p_landingSpotClear aerodrome166)
+;;;(not (p_reachable aerodrome166))
+;;;(not (p_acceptableLandingCondition aerodrome166SurfaceCondition aerodrome166))
+(p_acceptableLandingCondition aerodrome166SlopeCondition aerodrome166)
+(p_acceptableLandingCondition aerodrome166ObstructionCondition aerodrome166)
+;;;(not (p_landingSpotClear aerodrome167))
+;;;(not (p_reachable aerodrome167))
+;;;(not (p_acceptableLandingCondition aerodrome167SurfaceCondition aerodrome167))
+(p_acceptableLandingCondition aerodrome167SlopeCondition aerodrome167)
+;;;(not (p_acceptableLandingCondition aerodrome167ObstructionCondition aerodrome167))
+(p_landingSpotClear aerodrome168)
+;;;(not (p_reachable aerodrome168))
+;;;(not (p_acceptableLandingCondition aerodrome168SurfaceCondition aerodrome168))
+;;;(not (p_acceptableLandingCondition aerodrome168SlopeCondition aerodrome168))
+;;;(not (p_acceptableLandingCondition aerodrome168ObstructionCondition aerodrome168))
+;;;(not (p_landingSpotClear aerodrome169))
+;;;(not (p_reachable aerodrome169))
+(p_acceptableLandingCondition aerodrome169SurfaceCondition aerodrome169)
+(p_acceptableLandingCondition aerodrome169SlopeCondition aerodrome169)
+(p_acceptableLandingCondition aerodrome169ObstructionCondition aerodrome169)
+;;;(not (p_landingSpotClear aerodrome170))
+(p_reachable aerodrome170)
+(p_acceptableLandingCondition aerodrome170SurfaceCondition aerodrome170)
+(p_acceptableLandingCondition aerodrome170SlopeCondition aerodrome170)
+;;;(not (p_acceptableLandingCondition aerodrome170ObstructionCondition aerodrome170))
+;;;(not (p_landingSpotClear aerodrome171))
+(p_reachable aerodrome171)
+;;;(not (p_acceptableLandingCondition aerodrome171SurfaceCondition aerodrome171))
+(p_acceptableLandingCondition aerodrome171SlopeCondition aerodrome171)
+;;;(not (p_acceptableLandingCondition aerodrome171ObstructionCondition aerodrome171))
+(p_landingSpotClear aerodrome172)
+(p_reachable aerodrome172)
+(p_acceptableLandingCondition aerodrome172SurfaceCondition aerodrome172)
+;;;(not (p_acceptableLandingCondition aerodrome172SlopeCondition aerodrome172))
+(p_acceptableLandingCondition aerodrome172ObstructionCondition aerodrome172)
+(p_landingSpotClear aerodrome173)
+;;;(not (p_reachable aerodrome173))
+(p_acceptableLandingCondition aerodrome173SurfaceCondition aerodrome173)
+(p_acceptableLandingCondition aerodrome173SlopeCondition aerodrome173)
+;;;(not (p_acceptableLandingCondition aerodrome173ObstructionCondition aerodrome173))
+(p_landingSpotClear aerodrome174)
+;;;(not (p_reachable aerodrome174))
+(p_acceptableLandingCondition aerodrome174SurfaceCondition aerodrome174)
+(p_acceptableLandingCondition aerodrome174SlopeCondition aerodrome174)
+;;;(not (p_acceptableLandingCondition aerodrome174ObstructionCondition aerodrome174))
+;;;(not (p_landingSpotClear aerodrome175))
+;;;(not (p_reachable aerodrome175))
+;;;(not (p_acceptableLandingCondition aerodrome175SurfaceCondition aerodrome175))
+(p_acceptableLandingCondition aerodrome175SlopeCondition aerodrome175)
+(p_acceptableLandingCondition aerodrome175ObstructionCondition aerodrome175)
+(p_landingSpotClear aerodrome176)
+;;;(not (p_reachable aerodrome176))
+;;;(not (p_acceptableLandingCondition aerodrome176SurfaceCondition aerodrome176))
+;;;(not (p_acceptableLandingCondition aerodrome176SlopeCondition aerodrome176))
+(p_acceptableLandingCondition aerodrome176ObstructionCondition aerodrome176)
+(p_landingSpotClear aerodrome177)
+(p_reachable aerodrome177)
+(p_acceptableLandingCondition aerodrome177SurfaceCondition aerodrome177)
+(p_acceptableLandingCondition aerodrome177SlopeCondition aerodrome177)
+(p_acceptableLandingCondition aerodrome177ObstructionCondition aerodrome177)
+(p_landingSpotClear aerodrome178)
+;;;(not (p_reachable aerodrome178))
+(p_acceptableLandingCondition aerodrome178SurfaceCondition aerodrome178)
+;;;(not (p_acceptableLandingCondition aerodrome178SlopeCondition aerodrome178))
+;;;(not (p_acceptableLandingCondition aerodrome178ObstructionCondition aerodrome178))
+;;;(not (p_landingSpotClear aerodrome179))
+;;;(not (p_reachable aerodrome179))
+(p_acceptableLandingCondition aerodrome179SurfaceCondition aerodrome179)
+(p_acceptableLandingCondition aerodrome179SlopeCondition aerodrome179)
+;;;(not (p_acceptableLandingCondition aerodrome179ObstructionCondition aerodrome179))
+;;;(not (p_landingSpotClear aerodrome180))
+;;;(not (p_reachable aerodrome180))
+;;;(not (p_acceptableLandingCondition aerodrome180SurfaceCondition aerodrome180))
+;;;(not (p_acceptableLandingCondition aerodrome180SlopeCondition aerodrome180))
+(p_acceptableLandingCondition aerodrome180ObstructionCondition aerodrome180)
+;;;(not (p_landingSpotClear aerodrome181))
+(p_reachable aerodrome181)
+;;;(not (p_acceptableLandingCondition aerodrome181SurfaceCondition aerodrome181))
+;;;(not (p_acceptableLandingCondition aerodrome181SlopeCondition aerodrome181))
+(p_acceptableLandingCondition aerodrome181ObstructionCondition aerodrome181)
+(p_landingSpotClear aerodrome182)
+;;;(not (p_reachable aerodrome182))
+;;;(not (p_acceptableLandingCondition aerodrome182SurfaceCondition aerodrome182))
+(p_acceptableLandingCondition aerodrome182SlopeCondition aerodrome182)
+(p_acceptableLandingCondition aerodrome182ObstructionCondition aerodrome182)
+;;;(not (p_landingSpotClear aerodrome183))
+(p_reachable aerodrome183)
+(p_acceptableLandingCondition aerodrome183SurfaceCondition aerodrome183)
+;;;(not (p_acceptableLandingCondition aerodrome183SlopeCondition aerodrome183))
+;;;(not (p_acceptableLandingCondition aerodrome183ObstructionCondition aerodrome183))
+;;;(not (p_landingSpotClear aerodrome184))
+(p_reachable aerodrome184)
+;;;(not (p_acceptableLandingCondition aerodrome184SurfaceCondition aerodrome184))
+(p_acceptableLandingCondition aerodrome184SlopeCondition aerodrome184)
+;;;(not (p_acceptableLandingCondition aerodrome184ObstructionCondition aerodrome184))
+(p_landingSpotClear aerodrome185)
+;;;(not (p_reachable aerodrome185))
+;;;(not (p_acceptableLandingCondition aerodrome185SurfaceCondition aerodrome185))
+;;;(not (p_acceptableLandingCondition aerodrome185SlopeCondition aerodrome185))
+(p_acceptableLandingCondition aerodrome185ObstructionCondition aerodrome185)
+;;;(not (p_landingSpotClear aerodrome186))
+(p_reachable aerodrome186)
+(p_acceptableLandingCondition aerodrome186SurfaceCondition aerodrome186)
+;;;(not (p_acceptableLandingCondition aerodrome186SlopeCondition aerodrome186))
+;;;(not (p_acceptableLandingCondition aerodrome186ObstructionCondition aerodrome186))
+;;;(not (p_landingSpotClear aerodrome187))
+(p_reachable aerodrome187)
+(p_acceptableLandingCondition aerodrome187SurfaceCondition aerodrome187)
+(p_acceptableLandingCondition aerodrome187SlopeCondition aerodrome187)
+;;;(not (p_acceptableLandingCondition aerodrome187ObstructionCondition aerodrome187))
+;;;(not (p_landingSpotClear aerodrome188))
+(p_reachable aerodrome188)
+;;;(not (p_acceptableLandingCondition aerodrome188SurfaceCondition aerodrome188))
+(p_acceptableLandingCondition aerodrome188SlopeCondition aerodrome188)
+;;;(not (p_acceptableLandingCondition aerodrome188ObstructionCondition aerodrome188))
+(p_landingSpotClear aerodrome189)
+;;;(not (p_reachable aerodrome189))
+;;;(not (p_acceptableLandingCondition aerodrome189SurfaceCondition aerodrome189))
+(p_acceptableLandingCondition aerodrome189SlopeCondition aerodrome189)
+;;;(not (p_acceptableLandingCondition aerodrome189ObstructionCondition aerodrome189))
+;;;(not (p_landingSpotClear aerodrome190))
+(p_reachable aerodrome190)
+(p_acceptableLandingCondition aerodrome190SurfaceCondition aerodrome190)
+(p_acceptableLandingCondition aerodrome190SlopeCondition aerodrome190)
+(p_acceptableLandingCondition aerodrome190ObstructionCondition aerodrome190)
+;;;(not (p_landingSpotClear aerodrome191))
+(p_reachable aerodrome191)
+(p_acceptableLandingCondition aerodrome191SurfaceCondition aerodrome191)
+(p_acceptableLandingCondition aerodrome191SlopeCondition aerodrome191)
+(p_acceptableLandingCondition aerodrome191ObstructionCondition aerodrome191)
+(p_landingSpotClear aerodrome192)
+;;;(not (p_reachable aerodrome192))
+(p_acceptableLandingCondition aerodrome192SurfaceCondition aerodrome192)
+;;;(not (p_acceptableLandingCondition aerodrome192SlopeCondition aerodrome192))
+(p_acceptableLandingCondition aerodrome192ObstructionCondition aerodrome192)
+;;;(not (p_landingSpotClear aerodrome193))
+;;;(not (p_reachable aerodrome193))
+;;;(not (p_acceptableLandingCondition aerodrome193SurfaceCondition aerodrome193))
+(p_acceptableLandingCondition aerodrome193SlopeCondition aerodrome193)
+(p_acceptableLandingCondition aerodrome193ObstructionCondition aerodrome193)
+(p_landingSpotClear aerodrome194)
+(p_reachable aerodrome194)
+;;;(not (p_acceptableLandingCondition aerodrome194SurfaceCondition aerodrome194))
+;;;(not (p_acceptableLandingCondition aerodrome194SlopeCondition aerodrome194))
+;;;(not (p_acceptableLandingCondition aerodrome194ObstructionCondition aerodrome194))
+(p_landingSpotClear aerodrome195)
+(p_reachable aerodrome195)
+(p_acceptableLandingCondition aerodrome195SurfaceCondition aerodrome195)
+;;;(not (p_acceptableLandingCondition aerodrome195SlopeCondition aerodrome195))
+;;;(not (p_acceptableLandingCondition aerodrome195ObstructionCondition aerodrome195))
+(p_landingSpotClear aerodrome196)
+;;;(not (p_reachable aerodrome196))
+(p_acceptableLandingCondition aerodrome196SurfaceCondition aerodrome196)
+;;;(not (p_acceptableLandingCondition aerodrome196SlopeCondition aerodrome196))
+;;;(not (p_acceptableLandingCondition aerodrome196ObstructionCondition aerodrome196))
+;;;(not (p_landingSpotClear aerodrome197))
+(p_reachable aerodrome197)
+(p_acceptableLandingCondition aerodrome197SurfaceCondition aerodrome197)
+;;;(not (p_acceptableLandingCondition aerodrome197SlopeCondition aerodrome197))
+;;;(not (p_acceptableLandingCondition aerodrome197ObstructionCondition aerodrome197))
+(p_landingSpotClear aerodrome198)
+(p_reachable aerodrome198)
+(p_acceptableLandingCondition aerodrome198SurfaceCondition aerodrome198)
+;;;(not (p_acceptableLandingCondition aerodrome198SlopeCondition aerodrome198))
+;;;(not (p_acceptableLandingCondition aerodrome198ObstructionCondition aerodrome198))
+;;;(not (p_landingSpotClear aerodrome199))
+;;;(not (p_reachable aerodrome199))
+(p_acceptableLandingCondition aerodrome199SurfaceCondition aerodrome199)
+(p_acceptableLandingCondition aerodrome199SlopeCondition aerodrome199)
+(p_acceptableLandingCondition aerodrome199ObstructionCondition aerodrome199)
+;;;(not (p_landingSpotClear aerodrome200))
+;;;(not (p_reachable aerodrome200))
+(p_acceptableLandingCondition aerodrome200SurfaceCondition aerodrome200)
+;;;(not (p_acceptableLandingCondition aerodrome200SlopeCondition aerodrome200))
+;;;(not (p_acceptableLandingCondition aerodrome200ObstructionCondition aerodrome200))
+    )
+    (:goal
+		(and
+			(p_airplaneLanded)
+		)
+	)
+)
+    

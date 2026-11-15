@@ -1,0 +1,27 @@
+# Collection card (see docs/en/catalog.md) · Ficha de la colección (ver docs/es/catalogo.md).
+
+title = "Woodworking (HTN, partial order)"
+description = "Fabricar piezas de madera con distintas máquinas: serrar, cepillar, pulir, barnizar…"
+description-en = "Making wooden parts with several machines: sawing, planing, polishing, varnishing…"
+authors = "Bernd Schattenberg y Pascal Bercher"
+authors-en = "Bernd Schattenberg and Pascal Bercher"
+notes = "Se usó también en la IPC 2023, con los mismos ficheros."
+notes-en = "It was also used in IPC 2023, with the same files."
+
+[origin]
+source = "IPC 2020 (HTN, orden parcial)"
+source-en = "IPC 2020 (HTN, partial order)"
+repository = "https://github.com/panda-planner-dev/ipc2020-domains"
+commit = "9e31324"
+path = "partial-order/Woodworking"
+# Source files: problems with wildcards are taken in natural order ({stem}: the source problem name).
+# Ficheros de origen: con comodines, los problemas van en orden natural ({stem}: nombre del problema de origen).
+domain = "domain.hddl"
+problems = "*.hddl"
+instances = 30
+
+[[errata]]
+kind = "other"  # (‡)
+files = ["p01.hddl", "p02.hddl", "p03.hddl", "p04.hddl", "p05.hddl", "p06.hddl", "p07.hddl", "p08.hddl", "p09.hddl", "p10.hddl", "p11.hddl"]
+description = "`colourfragments` es una constante del dominio, y los problemas p01 a p11 la declaraban además como objeto (del mismo tipo). Se ha quitado esa declaración de los problemas. Los planes no cambian."
+description-en = "`colourfragments` is a constant of the domain, and problems p01 to p11 also declared it as an object (of the same type). That declaration has been removed from the problems. The plans do not change."

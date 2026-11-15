@@ -1,0 +1,20 @@
+# Collection card (see docs/en/catalog.md) · Ficha de la colección (ver docs/es/catalogo.md).
+
+title = "Minecraft, player (HTN, total order)"
+description = "Construir estructuras en Minecraft colocando bloques como lo haría un jugador."
+description-en = "Building structures in Minecraft by placing blocks as a player would."
+authors = "Julia Wichlacz"
+notes = "Se usó también en la IPC 2023, con los mismos ficheros. Solo están los 7 problemas de menos de 2 MB; los otros 13 (de 2,4 a 31 MB) se pueden traer con `pddldomains sources fetch`. Según el README de la colección en el repositorio de la IPC 2023, los problemas con algún bloque en el nivel 6 o más del mundo probablemente no tienen solución (desde un lugar solo se alcanzan los que están, como mucho, 4 niveles más arriba, y el jugador no puede subir del nivel 0); en la IPC, ningún planificador les encontró plan ni los dio por imposibles."
+notes-en = "It was also used in IPC 2023, with the same files. Only the 7 problems smaller than 2 MB are included; the other 13 (2.4 to 31 MB) can be fetched with `pddldomains sources fetch`. According to the collection's README in the IPC 2023 repository, problems with some block on level 6 or higher of the world are probably unsolvable (from a place only those at most 4 levels higher can be reached, and the player cannot climb from level 0); at the IPC, no planner found a plan for them or reported them as unsolvable."
+
+[origin]
+source = "IPC 2020 (HTN, orden total)"
+source-en = "IPC 2020 (HTN, total order)"
+repository = "https://github.com/panda-planner-dev/ipc2020-domains"
+commit = "9e31324"
+path = "total-order/Minecraft-Player"
+# Source files: problems with wildcards are taken in natural order ({stem}: the source problem name).
+# Ficheros de origen: con comodines, los problemas van en orden natural ({stem}: nombre del problema de origen).
+domain = "domain.hddl"
+problems = "*.hddl"
+instances = 20

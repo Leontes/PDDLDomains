@@ -16,6 +16,14 @@ válido. Por eso el veredicto se lee del texto:
 VAL puede necesitar mucha memoria con planes grandes (2,3 GB con storage p20 de la IPC
 2006), así que se ejecuta con un límite duro de memoria virtual (``RLIMIT_AS``): por
 defecto, el 80 % de la memoria disponible.
+
+VAL no entiende HDDL. Los planes jerárquicos (HTN) se validan con el verificador de
+pandaPIparser (``scripts/build_panda.sh``), el de las IPC de 2020 y 2023, que lee el plan en el
+formato de esas competiciones (las acciones y la descomposición entre ``==>`` y ``<==``) y da
+su veredicto en la última línea (``Plan verification result: true``). :func:`validate` y
+:func:`parse_check` lo usan solos cuando el dominio es jerárquico. Si pandaPIparser no está
+compilado, :func:`validate` usa el verificador de :mod:`pddldomains.htn`, y el resultado lo
+dice (``tool = "internal"``).
 """
 
 import os
@@ -76,6 +84,8 @@ class ValResult:
         violated: preferencias violadas, si las hay.
         exit_code: código de salida de VAL.
         output: salida completa de VAL.
+        tool: quién ha validado: ``"VAL"``, ``"pandaPIparser"`` o ``"internal"`` (el
+            verificador de :mod:`pddldomains.htn`).
     """
 
     verdict: str
@@ -84,6 +94,7 @@ class ValResult:
     violated: list[str] = field(default_factory=list)
     exit_code: int | None = None
     output: str = ""
+    tool: str = "VAL"
 
     @property
     def valid(self) -> bool:
@@ -156,6 +167,18 @@ def _limit_memory(megabytes: int) -> None:
     resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
 
 
+def is_hierarchical(domain: Path) -> bool:
+    """Si un dominio es jerárquico (HDDL): por su extensión o por tener tareas o métodos."""
+    if domain.suffix == ".hddl":
+        return True
+    try:
+        from pddldomains.pddl import read_domain, read_text
+
+        return read_domain(read_text(domain)).hierarchical
+    except Exception:  # un dominio ilegible lo trata VAL, que dirá por qué
+        return False
+
+
 def validate(
     domain: Path,
     problem: Path,
@@ -166,7 +189,10 @@ def validate(
     timeout: float | None = 300,
     verbose: bool = False,
 ) -> ValResult:
-    """Valida ``plan`` con VAL (``Validate``)."""
+    """Valida ``plan`` con VAL (``Validate``), o con pandaPIparser si el dominio es jerárquico
+    (entonces ``tolerance`` no se usa)."""
+    if is_hierarchical(domain):
+        return validate_htn(domain, problem, plan, memory_mb=memory_mb, timeout=timeout)
     validate_bin = find_tool("Validate")
     if validate_bin is None:
         return ValResult("error", _("VAL no está compilado (scripts/build_val.sh)"))
@@ -194,12 +220,112 @@ def validate(
     return parse_output(process.stdout + process.stderr, process.returncode)
 
 
+#: Códigos de color de la salida de pandaPIparser.
+_ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def _run(
+    command: list[str], memory_mb: int | None, timeout: float | None
+) -> subprocess.CompletedProcess[str] | None:
+    memory = memory_mb or default_memory_mb()
+    try:
+        return subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            errors="replace",
+            timeout=timeout,
+            check=False,
+            preexec_fn=lambda: _limit_memory(memory),
+        )
+    except subprocess.TimeoutExpired:
+        return None
+
+
+def validate_htn(
+    domain: Path,
+    problem: Path,
+    plan: Path,
+    *,
+    memory_mb: int | None = None,
+    timeout: float | None = 300,
+) -> ValResult:
+    """Valida un plan jerárquico con el verificador de pandaPIparser (o, si no está
+    compilado, con el de :mod:`pddldomains.htn`)."""
+    panda = find_tool("pandaPIparser")
+    if panda is None:
+        return verify_internal(domain, problem, plan)
+    if not plan.exists():
+        return ValResult("error", _("no existe el plan {path}", path=plan))
+    process = _run(
+        [str(panda), "--verify", str(domain), str(problem), str(plan)], memory_mb, timeout
+    )
+    if process is None:
+        return ValResult(
+            "error", _("pandaPIparser no ha terminado en {seconds} s", seconds=timeout)
+        )
+    return parse_htn_output(_ANSI.sub("", process.stdout + process.stderr), process.returncode)
+
+
+def verify_internal(domain: Path, problem: Path, plan: Path) -> ValResult:
+    """Valida un plan jerárquico con el verificador de :mod:`pddldomains.htn`."""
+    from pddldomains.htn import Decomposer, PlanFormatError, read_plan
+    from pddldomains.pddl import PDDLStructureError, read_domain, read_problem, read_text
+    from pddldomains.sexpr import PDDLSyntaxError
+    from pddldomains.simulator import SimulationError
+
+    tool = "internal"
+    try:
+        engine = Decomposer(read_domain(read_text(domain)), read_problem(read_text(problem)))
+        hierarchical = read_plan(plan.read_text(encoding="utf-8", errors="replace"))
+        problems = engine.verify(hierarchical)
+    except PlanFormatError as error:
+        message = _(
+            "el plan no está en el formato jerárquico de las IPC (línea {line})", line=error
+        )
+        return ValResult("error", message, tool=tool)
+    except (OSError, PDDLSyntaxError, PDDLStructureError, SimulationError) as error:
+        return ValResult("error", str(error), tool=tool)
+    if problems:
+        return ValResult("invalid", "; ".join(problems), tool=tool)
+    return ValResult("valid", _("plan válido"), tool=tool)
+
+
+def parse_htn_output(output: str, exit_code: int) -> ValResult:
+    """Lee el veredicto de la salida del verificador de pandaPIparser (sin colores)."""
+    tool = "pandaPIparser"
+    verdict = re.search(r"^Plan verification result: (true|false)", output, re.MULTILINE)
+    if verdict and verdict.group(1) == "true":
+        return ValResult("valid", _("plan válido"), None, [], exit_code, output, tool)
+    if verdict:
+        # Las comprobaciones van tras "Checking the given plan" (antes está la configuración,
+        # con líneas como "Lenient mode: false"); las que fallan acaban en ": false" ("Plan is
+        # executable: false"), y las demás líneas explican por qué.
+        start = output.find("Checking the given plan")
+        checks = output[start if start >= 0 else 0 : verdict.start()].splitlines()[1:]
+        failed = [
+            line.split(":")[0].strip() for line in checks if line.rstrip().endswith(": false")
+        ]
+        details = [
+            line.strip()
+            for line in checks
+            if line.strip() and not re.search(r": (true|false|unknown)\s*$", line)
+        ]
+        message = "; ".join(failed) or _("plan no válido")
+        if details:
+            message += f" ({details[0]}{' …' if len(details) > 1 else ''})"
+        return ValResult("invalid", message, None, [], exit_code, output, tool)
+    last = output.strip().splitlines()[-1] if output.strip() else _("sin salida")
+    message = _("pandaPIparser terminó con código {code}: {last}", code=exit_code, last=last)
+    return ValResult("error", message, None, [], exit_code, output, tool)
+
+
 @dataclass(frozen=True)
 class ValMessage:
     """Un mensaje de ``Parser`` de VAL.
 
     Attributes:
-        level: ``"error"`` o ``"aviso"``.
+        level: ``"error"`` o ``"warning"``.
         file: fichero al que se refiere, si lo dice.
         line: línea, si la dice (0 si no).
         text: el mensaje.
@@ -239,7 +365,10 @@ _PARSER_MESSAGE = re.compile(
 def parse_check(
     domain: Path, problem: Path | None = None, *, memory_mb: int | None = None, timeout: float = 120
 ) -> ParseResult:
-    """Comprueba la sintaxis con ``Parser`` de VAL (que no necesita plan)."""
+    """Comprueba la sintaxis con ``Parser`` de VAL (que no necesita plan), o con pandaPIparser
+    si el dominio es jerárquico (entonces hace falta el problema)."""
+    if problem is not None and is_hierarchical(domain):
+        return _parse_check_htn(domain, problem, memory_mb=memory_mb, timeout=timeout)
     parser_bin = find_tool("Parser")
     if parser_bin is None:
         message = ValMessage("error", None, 0, _("VAL no está compilado (scripts/build_val.sh)"))
@@ -267,7 +396,7 @@ def parse_check(
     warnings = int(counts.group(2)) if counts else 0
     messages = [
         ValMessage(
-            "aviso" if match["kind"] == "Warning" else "error",
+            "warning" if match["kind"] == "Warning" else "error",
             Path(match["file"]),
             int(match["line"]),
             match["text"].strip(),
@@ -282,3 +411,42 @@ def parse_check(
         messages.append(ValMessage("error", None, 0, text))
         errors = max(errors, 1)
     return ParseResult(errors == 0, errors, warnings, messages, process.returncode)
+
+
+def _parse_check_htn(
+    domain: Path, problem: Path, *, memory_mb: int | None, timeout: float
+) -> ParseResult:
+    """Comprueba un dominio y un problema HDDL leyéndolos con pandaPIparser."""
+    panda = find_tool("pandaPIparser")
+    if panda is None:
+        message = ValMessage(
+            "error", None, 0, _("pandaPIparser no está compilado (scripts/build_panda.sh)")
+        )
+        return ParseResult(False, 1, 0, [message], None)
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as directory:
+        output_file = Path(directory) / "problema.htn"
+        process = _run(
+            [str(panda), str(domain), str(problem), str(output_file)], memory_mb, timeout
+        )
+    if process is None:
+        message = ValMessage(
+            "error", None, 0, _("pandaPIparser no ha terminado en {seconds} s", seconds=timeout)
+        )
+        return ParseResult(False, 1, 0, [message], None)
+    if process.returncode == 0:
+        return ParseResult(True, 0, 0, [], 0)
+    output = _ANSI.sub("", process.stdout + process.stderr).strip()
+    detail = output.splitlines()[-1] if output else _("sin salida")
+    message = ValMessage(
+        "error",
+        None,
+        0,
+        _(
+            "pandaPIparser no ha podido leerlo (código {code}): {detail}",
+            code=process.returncode,
+            detail=detail,
+        ),
+    )
+    return ParseResult(False, 1, 0, [message], process.returncode)

@@ -1,0 +1,147 @@
+
+(define (problem pilotfit)
+    (:domain UL_domain)
+    (:objects
+		; ----- cabin accessories
+		fireExtinguisher - t_FireExtinguisher
+		; ----- aircraft parts
+		magnetos - t_Magnetos 
+		engine - t_Engine
+		fuelGauge - t_FuelGauge
+		master - t_Master
+		mixtureControl - t_MixtureControl
+		throttle - t_Throttle
+		heater - t_CabinHeater
+		cabin - t_Cabin
+		airvent - t_Airvent
+		flaps - t_Flaps
+		landingGear - t_LandingGear
+		safetyBelt - t_SafetyBelt
+		stick - t_Stick
+		trim - t_Trim
+		aileron - t_Aileron
+		rudder - t_Rudder
+		electricalSystem - t_ElectricalSystem		
+		nose - t_Nose
+		; ----- message to the ATC
+		mayday - t_MaydayMessage
+		fireOnStartMessage - t_FireOnStartMessage 
+		electricalFireOnGroundMessage - t_ElectricalFireOnGroundMessage 
+		electricalFireOnFlightMessage - t_ElectricalFireOnFlightMessage 
+		cabinFireOnFlightMessage - t_CabinFireOnFlightMessage
+		; ----- control parameters			 
+		heading - t_Heading
+        pitchRate - t_PitchRate
+        correctCruisingAirSpeed - t_Airspeed
+		speedZeroKmh - t_AirspeedHalt
+		airspeed120kmh - t_AirspeedForLanding
+		airspeed100kmh - t_AirspeedOnFinal
+		airspeed125kmh - t_AirSpeedFlyOver
+		groundSpeed90kmh - t_GroundSpeedTakeoff
+		speed115kmh - t_AirspeedTakeOffClimb
+		minAltitude150ft - t_AltitudeTakeOffClimb
+        propellerRatio - t_PropellerRatio
+        cruisingAltitude - t_Altitude
+		altitude150ft - t_AltitudeFlyOver
+		power3000rpm - t_PowerBeforeLanding
+		altitude30ft - t_LandingAltitude1
+		altitude2ft - t_LandingAltitude2
+		thrustLevel - t_Thrust
+		throttleRatioTakeOffClimb - t_ThrottleRatioTakeOffClimb
+		; ----- Parts positions
+		flapsOnPositionOne - t_FlapsPositionOne
+		flapsLandingPosition - t_FlapsLandingPosition
+		flapsPositionUp - t_FlapsPositionUp
+		stickBackwards - t_StickLandingPosition
+		aileronNeutralPosition - t_AileronNeutralPosition
+		rudderOppositePosition - t_RudderOppositePosition
+		trimNeutral - t_TrimAfterLandingPosition
+		noseDown - t_NoseDown
+		noseLiftedSlightly - t_NoseLiftedSlightly
+		; ----- External conditions & locations
+		windSpeedCondition - t_WindSpeedCondition
+		windDirectionCondition - t_WindDirectionCondition
+		headingCondition - t_HeadingCondition
+		airspeedCondition - t_AirspeedCondition
+        aerodrome1 - t_LandingSpot
+runwayAerodrome1 - t_Runway
+aerodrome1SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome1SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome1ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome2 - t_LandingSpot
+runwayAerodrome2 - t_Runway
+aerodrome2SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome2SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome2ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome3 - t_LandingSpot
+runwayAerodrome3 - t_Runway
+aerodrome3SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome3SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome3ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome4 - t_LandingSpot
+runwayAerodrome4 - t_Runway
+aerodrome4SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome4SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome4ObstructionCondition - t_LandingSpotObstructionCondition
+aerodrome5 - t_LandingSpot
+runwayAerodrome5 - t_Runway
+aerodrome5SurfaceCondition - t_LandingSpotSurfaceCondition
+aerodrome5SlopeCondition - t_LandingSpotSlopeCondition
+aerodrome5ObstructionCondition - t_LandingSpotObstructionCondition
+    )	
+    (:htn
+        :tasks(and (precautionary_land))
+        :ordering()
+        :constraints()
+    )
+    (:init
+        ; turned on during in-flight
+		(p_isOn engine)
+		(p_isOn mixtureControl)
+		(p_pilotInAirplane)
+		(p_isOn fuelGauge)
+		(p_isOn magnetos)
+		(p_isOn master)
+		(p_isOpen throttle)
+		(p_isOn heater)
+		;(not (p_isOpen airvent))
+		(p_extinguisherExist fireExtinguisher)	
+		; flight phases	
+		(p_landingSpotClear aerodrome1)
+		;(not (p_reachable aerodrome1))
+		(p_acceptableLandingCondition aerodrome1SurfaceCondition aerodrome1)
+		(p_acceptableLandingCondition aerodrome1SlopeCondition aerodrome1)
+		(p_acceptableLandingCondition aerodrome1ObstructionCondition aerodrome1)
+        ;(not (p_landingSpotClear aerodrome1))
+;(not (p_reachable aerodrome1))
+;(not (p_acceptableLandingCondition aerodrome1SurfaceCondition aerodrome1))
+(p_acceptableLandingCondition aerodrome1SlopeCondition aerodrome1)
+(p_acceptableLandingCondition aerodrome1ObstructionCondition aerodrome1)
+(p_landingSpotClear aerodrome2)
+(p_reachable aerodrome2)
+;(not (p_acceptableLandingCondition aerodrome2SurfaceCondition aerodrome2))
+;(not (p_acceptableLandingCondition aerodrome2SlopeCondition aerodrome2))
+(p_acceptableLandingCondition aerodrome2ObstructionCondition aerodrome2)
+(p_landingSpotClear aerodrome3)
+;(not (p_reachable aerodrome3))
+;(not (p_acceptableLandingCondition aerodrome3SurfaceCondition aerodrome3))
+(p_acceptableLandingCondition aerodrome3SlopeCondition aerodrome3)
+(p_acceptableLandingCondition aerodrome3ObstructionCondition aerodrome3)
+(p_landingSpotClear aerodrome4)
+;(not (p_reachable aerodrome4))
+(p_acceptableLandingCondition aerodrome4SurfaceCondition aerodrome4)
+(p_acceptableLandingCondition aerodrome4SlopeCondition aerodrome4)
+(p_acceptableLandingCondition aerodrome4ObstructionCondition aerodrome4)
+;(not (p_landingSpotClear aerodrome5))
+(p_reachable aerodrome5)
+(p_acceptableLandingCondition aerodrome5SurfaceCondition aerodrome5)
+;(not (p_acceptableLandingCondition aerodrome5SlopeCondition aerodrome5))
+(p_acceptableLandingCondition aerodrome5ObstructionCondition aerodrome5)
+    )
+    (:goal
+		(and
+			(p_airplaneLanded)
+		)
+	)
+)
+    

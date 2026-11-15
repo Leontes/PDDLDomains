@@ -1,0 +1,32 @@
+# Collection card (see docs/en/catalog.md) · Ficha de la colección (ver docs/es/catalogo.md).
+
+title = "Colouring (HTN, partial order)"
+description = "Embaldosado: llenar un cuadrado de n × n con baldosas de bordes de colores, sin que se toquen bordes de distinto color."
+description-en = "Tiling: filling an n × n square with tiles with coloured edges, so that no edges of different colours touch."
+authors = "Gregor Behnke"
+notes = "Licencia del origen: CC BY-NC-SA 4.0."
+notes-en = "Source license: CC BY-NC-SA 4.0."
+
+[origin]
+source = "IPC 2023 (HTN, orden parcial)"
+source-en = "IPC 2023 (HTN, partial order)"
+repository = "https://github.com/ipc2023-htn/ipc2023-domains"
+commit = "46a5665"
+path = "partial-order/Colouring"
+# Source files: problems with wildcards are taken in natural order ({stem}: the source problem name).
+# Ficheros de origen: con comodines, los problemas van en orden natural ({stem}: nombre del problema de origen).
+domain = "domain.hddl"
+problems = "*.hddl"
+instances = 30
+
+[[errata]]
+kind = "requirements"  # (*)
+files = ["domain.hddl"]
+description = "Usa negaciones y precondiciones en los métodos sin declarar `:negative-preconditions` ni `:method-preconditions`. Se han añadido."
+description-en = "It uses negations and method preconditions without declaring `:negative-preconditions` or `:method-preconditions`. They have been added."
+
+[[errata]]
+kind = "other"  # (‡)
+files = ["p*.hddl"]
+description = "18 de los 20 problemas decían ser del dominio `game`, pero el dominio se llama `tiling`. Se ha cambiado `(:domain game)` por `(:domain tiling)`."
+description-en = "18 of the 20 problems claimed to be for domain `game`, but the domain is named `tiling`. `(:domain game)` has been changed to `(:domain tiling)`."
