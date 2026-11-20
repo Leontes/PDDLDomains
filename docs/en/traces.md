@@ -7,6 +7,7 @@ pddldomains trace domain.pddl p01.pddl p01.plan -o trace.json
 pddldomains trace --task rubiks-cube/p05                 # with the reference plan
 pddldomains trace --task blocks-strips-untyped/p01 my.plan --missing 30 --noise 5 --seed 7
 pddldomains trace --task counters/p01 plan.txt --missing-states 20 --world open --val
+pddldomains trace --task rubiks-cube/p05 --noise 10 --noise-model bursts --noise-length 5
 pddldomains trace --task folding/p03 --planner lama --planner-config lama-first --planner-seed 1
 ```
 
@@ -113,10 +114,13 @@ actions.
 | `--missing-states P` | P % of the states are missing entirely |
 | `--noise P` | P % of the observed (not unknown) atoms of each state are flipped and P % of its observed numeric values are altered |
 | `--numeric-noise Q` | an altered value changes by at most Q % of its value (of 1 if it is 0), up or down (default: 10) |
+| `--noise-model M` | `independent` (default): each state has its own noise; `bursts` or `stuck`: the noise comes in episodes that last several states (see [Noise correlated in time](#noise-correlated-in-time)) |
+| `--noise-length L` | with `bursts` or `stuck`, the length in states of the blocks of the episodes (default: 1; with `independent` it must be 1) |
 | `--seed N` | the seed (default: 0) |
 
 - **Exact**: the percentages are applied in each state, rounding: with 29 atoms and
-  `--missing 20`, every state has exactly 6 unknown atoms. `degradation` records how many
+  `--missing 20`, every state has exactly 6 unknown atoms. With correlated noise, the noise is
+  exact on average, not in each state (the gaps are still exact). `degradation` records how many
   atoms and values were hidden, flipped or altered in total, and which states are missing.
 - **Reproducible**: with the same files and the same seed, the trace is identical. Each
   choice (gaps, noise, states) uses its own random sequence, derived from the seed, the
@@ -126,10 +130,45 @@ actions.
   A set of traces can be generated with a single seed without the same gaps or the same
   noise repeating at each step.
 - **Nested**: with the same seed, the gaps of `--missing 30` include those of
-  `--missing 20`, and the same holds for missing states and for noise (with the same gaps).
+  `--missing 20`, and the same holds for missing states and for noise (with the same gaps,
+  the same noise model and the same `L`). With `stuck` the episodes are nested, but not
+  necessarily the errors: a longer episode may start earlier and freeze another value.
   This helps study how a method degrades as information is removed, without everything
   changing from one percentage to the next.
 - Only the states are degraded. The actions are always complete.
+
+### Noise correlated in time
+
+With `--noise-model independent`, each state chooses its own errors. With a real sensor, an
+error usually lasts several consecutive states: a sensor that gets stuck, a reading that
+arrives late. With `bursts` and `stuck`, errors come in episodes:
+
+- Each atom of the universe and each numeric fluent, separately, has a phase `φ` (random
+  between 0 and `L - 1`), and state `s` (its number in the execution, whether or not states
+  are missing) falls in its block `(s + φ) // L`. It is in an episode if the random key of
+  that block is less than `P / 100`. An episode is a run of consecutive states in one.
+- An observation is in an episode with probability exactly `P / 100`, but the number of atoms
+  in an episode varies from one state to another, around `P` %.
+- An episode lasts a whole number of blocks (except at the ends of the trace), on average
+  `L / (1 - P/100)` states, and does not start at the same time for every atom: each one has
+  its phase.
+- **`bursts`**: in an episode, the observation of an atom is the opposite of the true value
+  (if the value changes within the episode, the observation changes with it). A numeric value
+  is altered as with independent noise, but with a factor drawn once per episode: the
+  direction and the proportion are kept, with the scale of the value in each state.
+- **`stuck`**: in an episode, the observation stays at the true value of the first state of
+  the episode, for atoms and values. It is only wrong where the value has changed within the
+  episode, so an effect is seen late and looks like an effect of a later action. Here `P` is
+  the percentage of observations in an episode, not of wrong observations, which is much
+  lower.
+- The gaps are the same as with independent noise, and the episodes run underneath them: a
+  hidden atom or a missing state does not cut an episode, it is just not seen.
+
+The trace also records `noise_model`, `noise_length`, `noisy_atoms` and `noisy_values` in
+`degradation` (the observations, not hidden, that are in an episode). `flipped_atoms` and
+`perturbed_values` still count those that are wrong: with `bursts` they equal `noisy_*`; with
+`stuck`, they are fewer. With independent noise (the default), the trace has none of those
+fields and is the same, byte for byte, as before this option existed.
 
 ## Provenance
 
@@ -186,7 +225,7 @@ from pddldomains.traces import Degradation, Provenance, generate_trace, write_tr
 
 trace = generate_trace(
     Path("domain.pddl"), Path("p01.pddl"), Path("p01.plan"),
-    degradation=Degradation(missing=30, noise=5, seed=7),
+    degradation=Degradation(missing=30, noise=5, seed=7),  # or noise_model="bursts", noise_length=5
     provenance=Provenance("lama", "lama-first", 1),
 )
 with open("trace.json", "w", encoding="utf-8") as stream:

@@ -27,6 +27,11 @@ semilla, los huecos de un 30 % incluyen los de un 20 %, y lo mismo con el ruido 
 que faltan. Y por eso, con la misma semilla, cada problema y cada plan tienen su propia
 degradación: no se repite en las trazas de un conjunto.
 
+Con ``noise_model`` distinto de ``"independent"``, el ruido es correlado en el tiempo: los
+errores llegan en episodios que duran varios estados seguidos (``bursts``: la observación
+invertida o alterada; ``stuck``: congelada en el valor del primer estado del episodio). Ver
+:class:`_Episodes`. Entonces el ruido ya no es exacto en cada estado, sino en promedio.
+
 Las acciones no se degradan.
 
 Los planes jerárquicos (HTN), en el formato de las IPC de 2020 y 2023 (entre ``==>`` y
@@ -68,6 +73,9 @@ FORMAT_VERSION = 1
 MAX_ATOMS = 250_000
 #: Los universos de átomos posibles (ver :func:`atom_universe`).
 UNIVERSES = ("dynamic", "typed")
+#: Los modelos de ruido: independiente en cada estado, o en episodios que duran (ver
+#: :class:`_Episodes`).
+NOISE_MODELS = ("independent", "bursts", "stuck")
 
 _NUMBER = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
 _PLAN_LINE = re.compile(
@@ -250,6 +258,13 @@ class Degradation:
         numeric_noise: cuánto se altera como mucho un valor numérico, en porcentaje de su
             valor.
         seed: semilla.
+        noise_model: ``"independent"`` (cada estado tiene su propio ruido, exacto),
+            ``"bursts"`` (los errores duran: episodios en que la observación está invertida o
+            alterada) o ``"stuck"`` (episodios en que la observación se queda en el valor del
+            primer estado del episodio). Con los dos últimos, ``noise`` es la probabilidad de
+            que una observación esté en un episodio.
+        noise_length: la longitud, en estados, de los bloques de los episodios (1 con
+            ``"independent"``).
     """
 
     missing: float = 0.0
@@ -257,9 +272,11 @@ class Degradation:
     noise: float = 0.0
     numeric_noise: float = 10.0
     seed: int = 0
+    noise_model: str = "independent"
+    noise_length: int = 1
 
     def check(self) -> None:
-        """Comprueba que los porcentajes están entre 0 y 100."""
+        """Comprueba que los porcentajes están entre 0 y 100 y el modelo de ruido."""
         for name in ("missing", "missing_states", "noise"):
             value = getattr(self, name)
             if not 0 <= value <= 100:
@@ -268,6 +285,35 @@ class Degradation:
                 )
         if self.numeric_noise < 0:
             raise TraceError(_("numeric_noise no puede ser negativo"))
+        if self.noise_model not in NOISE_MODELS:
+            raise TraceError(
+                _(
+                    "noise_model tiene que ser uno de {models} (es '{model}')",
+                    models=", ".join(NOISE_MODELS),
+                    model=self.noise_model,
+                )
+            )
+        length = self.noise_length
+        if isinstance(length, bool) or not isinstance(length, int) or length < 1:
+            raise TraceError(
+                _(
+                    "noise_length tiene que ser un entero mayor o igual que 1 (es {value})",
+                    value=length,
+                )
+            )
+        if self.noise_model == "independent" and length != 1:
+            raise TraceError(
+                _(
+                    "con el modelo de ruido 'independent', noise_length tiene que ser 1 (es "
+                    "{value}): use 'bursts' o 'stuck' para errores que duran",
+                    value=length,
+                )
+            )
+
+    @property
+    def correlated(self) -> bool:
+        """Si el ruido va en episodios que duran (``bursts`` o ``stuck``)."""
+        return self.noise_model != "independent"
 
 
 @dataclass
@@ -285,6 +331,8 @@ class _Counters:
     hidden_values: int = 0
     flipped_atoms: int = 0
     perturbed_values: int = 0
+    noisy_atoms: int = 0
+    noisy_values: int = 0
     missing_states: list[int] = field(default_factory=list)
 
 
@@ -389,6 +437,67 @@ def _choose(
     return set(sorted(pool, key=keys.__getitem__)[:count])
 
 
+class _Episodes:
+    """Los episodios de ruido correlado de los elementos de una lista (los átomos del universo o
+    los fluentes numéricos), por separado e independientes entre sí.
+
+    Cada elemento tiene una fase ``φ``, uniforme entre 0 y ``L - 1`` (``L`` es
+    ``noise_length``), y el estado ``s`` (su posición en la ejecución, cuenten o no los
+    estados que faltan) cae en su bloque ``(s + φ) // L``. El elemento está en un episodio en
+    ``s`` si la clave de su bloque es menor que ``noise / 100``; un episodio es una racha de
+    estados seguidos en uno. Así:
+
+    * la probabilidad de estar en un episodio es exactamente ``noise / 100`` en cada estado,
+      pero el número de elementos en un episodio varía de un estado a otro;
+    * los episodios con menos ruido están dentro de los de más (las claves no dependen del
+      porcentaje, y se comparan con un umbral);
+    * los episodios duran un número entero de bloques (salvo al principio y al final de la
+      traza), en media ``L / (1 - noise/100)`` estados, y no empiezan a la vez en todos los
+      elementos (cada uno tiene su fase).
+
+    Las claves salen de :func:`_keys`, como las de las demás elecciones: ``purpose`` distingue
+    los átomos (``""``) de los valores (``"-values"``).
+    """
+
+    def __init__(self, size: int, degradation: Degradation, trace: str, purpose: str) -> None:
+        self.size = size
+        self.length = degradation.noise_length
+        self.threshold = degradation.noise / 100
+        self.seed, self.trace, self.purpose = degradation.seed, trace, purpose
+        if self.length > 1:
+            phases = _keys(size, self.seed, trace, f"noise-phase{purpose}", 0)
+            self.phases = [int(key * self.length) for key in phases]
+        else:
+            self.phases = [0] * size
+        self._low: dict[int, set[int]] = {}  # bloque → elementos con la clave baja
+        #: Los elementos que están en un episodio, con el estado en que empezó.
+        self.start: dict[int, int] = {}
+
+    def _low_in(self, block: int) -> set[int]:
+        if block not in self._low:
+            keys = _keys(self.size, self.seed, self.trace, f"noise-episodes{self.purpose}", block)
+            self._low[block] = {i for i, key in enumerate(keys) if key < self.threshold}
+        return self._low[block]
+
+    def block(self, index: int, state: int) -> int:
+        """El bloque del elemento ``index`` que contiene el estado ``state``."""
+        return (state + self.phases[index]) // self.length
+
+    def advance(self, state: int) -> list[int]:
+        """Pasa al estado ``state`` (hay que pasar por todos, en orden) y devuelve los elementos
+        que están en un episodio, de menor a mayor; los que empiezan uno, en ``self.start``."""
+        length = self.length
+        base, offset = divmod(state, length)
+        # Un elemento con fase φ está en el bloque base si φ + offset < L; si no, en el siguiente.
+        current = {i for i in self._low_in(base) if self.phases[i] < length - offset}
+        if offset:
+            current |= {i for i in self._low_in(base + 1) if self.phases[i] >= length - offset}
+        for block in [b for b in self._low if b < base]:
+            del self._low[block]
+        self.start = {i: self.start.get(i, state) for i in current}
+        return sorted(current)
+
+
 def _number(value: float) -> int | float:
     """Un valor para el JSON: entero si lo es y sin restos de coma flotante."""
     value = round(value, 10)
@@ -443,6 +552,7 @@ def build_trace(
     times = _times(execution.steps)
     states = []
     for index, state in enumerate(execution.states):
+        observer.advance(state, index)  # el ruido correlado corre también en los que faltan
         entry: dict[str, Any] = {"step": index, "time": _number(times[index])}
         if index in missing_states:
             entry["missing"] = True
@@ -476,18 +586,7 @@ def build_trace(
             "seed": provenance.seed,
         },
         "execution": {"goal_reached": execution.goal_reached, "val": val},
-        "degradation": {
-            "seed": seed,
-            "missing_percent": degradation.missing,
-            "missing_states_percent": degradation.missing_states,
-            "noise_percent": degradation.noise,
-            "numeric_noise_percent": degradation.numeric_noise,
-            "hidden_atoms": counters.hidden_atoms,
-            "hidden_values": counters.hidden_values,
-            "flipped_atoms": counters.flipped_atoms,
-            "perturbed_values": counters.perturbed_values,
-            "missing_states": counters.missing_states,
-        },
+        "degradation": _degradation_json(degradation, counters),
         "world": world,
         "universe": {"kind": universe, "size": len(observer.atoms)},
         "objects": {
@@ -497,6 +596,34 @@ def build_trace(
         "states": states,
         "actions": actions,
         **({"hierarchy": _hierarchy_json(hierarchy)} if hierarchy is not None else {}),
+    }
+
+
+def _degradation_json(degradation: Degradation, counters: _Counters) -> dict[str, Any]:
+    """La anotación de la degradación. Los campos del ruido correlado solo están con él: con el
+    ruido independiente, la traza es la de siempre."""
+    correlated = degradation.correlated
+    return {
+        "seed": degradation.seed,
+        "missing_percent": degradation.missing,
+        "missing_states_percent": degradation.missing_states,
+        "noise_percent": degradation.noise,
+        "numeric_noise_percent": degradation.numeric_noise,
+        **(
+            {"noise_model": degradation.noise_model, "noise_length": degradation.noise_length}
+            if correlated
+            else {}
+        ),
+        "hidden_atoms": counters.hidden_atoms,
+        "hidden_values": counters.hidden_values,
+        "flipped_atoms": counters.flipped_atoms,
+        "perturbed_values": counters.perturbed_values,
+        **(
+            {"noisy_atoms": counters.noisy_atoms, "noisy_values": counters.noisy_values}
+            if correlated
+            else {}
+        ),
+        "missing_states": counters.missing_states,
     }
 
 
@@ -550,6 +677,55 @@ class _Observer:
         self.world = world
         self.trace = trace  # la huella de la ejecución, para las semillas (ver _identity)
         self.counters = _Counters()
+        # Ruido correlado (bursts, stuck): los episodios, que corren por todos los estados.
+        self.atom_episodes = _Episodes(len(atoms), degradation, trace, "")
+        self.value_episodes = _Episodes(len(terms), degradation, trace, "-values")
+        self.in_atoms: list[int] = []  # los átomos en un episodio en el estado actual
+        self.in_values: list[int] = []
+        self.frozen_atoms: dict[int, bool] = {}  # stuck: el valor al empezar el episodio
+        self.frozen_values: dict[int, int | float | None] = {}
+        self.factors: dict[int, float] = {}  # bursts: el factor de cada episodio de un valor
+        self._factor_keys: dict[int, list[float]] = {}
+
+    def advance(self, state: State, index: int) -> None:
+        """Pasa al estado ``index`` en el proceso de episodios del ruido correlado. Hay que
+        llamarlo en todos los estados, en orden, también en los que faltan: un estado que no se
+        ve no corta un episodio. Con ruido independiente no hace nada."""
+        degradation = self.degradation
+        if not degradation.correlated:
+            return
+        atoms, values = self.atom_episodes, self.value_episodes
+        self.in_atoms = atoms.advance(index)
+        self.in_values = values.advance(index)
+        if degradation.noise_model == "stuck":
+            self.frozen_atoms = {
+                i: self.frozen_atoms[i] if atoms.start[i] < index else self.atoms[i] in state.facts
+                for i in self.in_atoms
+            }
+            self.frozen_values = {
+                i: self.frozen_values[i]
+                if values.start[i] < index
+                else state.values.get(self.terms[i])
+                for i in self.in_values
+            }
+        else:  # bursts: un factor por episodio, el de su primer bloque
+            factors = {}
+            for i in self.in_values:
+                if values.start[i] < index:
+                    factors[i] = self.factors[i]
+                else:
+                    factors[i] = self._episode_factors(values.block(i, index))[i]
+            self.factors = factors
+            for block in [b for b in self._factor_keys if b < index // degradation.noise_length]:
+                del self._factor_keys[block]
+
+    def _episode_factors(self, block: int) -> list[float]:
+        if block not in self._factor_keys:
+            degradation = self.degradation
+            self._factor_keys[block] = _keys(
+                len(self.terms), degradation.seed, self.trace, "noise-factors-episodes", block
+            )
+        return self._factor_keys[block]
 
     def observe(self, state: State, index: int) -> dict[str, Any]:
         """La observación del estado ``index``."""
@@ -557,10 +733,18 @@ class _Observer:
         size = len(self.atoms)
         hidden = _choose(range(size), size, degradation.missing, seed, trace, "missing", index)
         observed = [i for i in range(size) if i not in hidden] if hidden else range(size)
-        flipped = _choose(observed, size, degradation.noise, seed, trace, "noise", index)
+        facts = state.facts
+        if degradation.correlated:
+            noisy = [i for i in self.in_atoms if i not in hidden]
+            self.counters.noisy_atoms += len(noisy)
+            if degradation.noise_model == "stuck":  # mal solo si ha cambiado en el episodio
+                flipped = {i for i in noisy if (self.atoms[i] in facts) != self.frozen_atoms[i]}
+            else:
+                flipped = set(noisy)
+        else:
+            flipped = _choose(observed, size, degradation.noise, seed, trace, "noise", index)
         self.counters.hidden_atoms += len(hidden)
         self.counters.flipped_atoms += len(flipped)
-        facts = state.facts
         true, false, unknown = [], [], []
         for i, atom in enumerate(self.atoms):
             if i in hidden:
@@ -573,17 +757,23 @@ class _Observer:
         defined = [i for i, term in enumerate(self.terms) if term in state.values]
         hidden = _choose(defined, size, degradation.missing, seed, trace, "missing-values", index)
         observed = [i for i in defined if i not in hidden]
-        perturbed = _choose(observed, size, degradation.noise, seed, trace, "noise-values", index)
-        factors = _keys(size, seed, trace, "noise-factors", index) if perturbed else []
-        self.counters.hidden_values += len(hidden)
-        self.counters.perturbed_values += len(perturbed)
-        values: dict[str, int | float] = {}
-        for i in observed:
-            value = state.values[self.terms[i]]
-            if i in perturbed:  # hasta numeric_noise % de su valor (de 1 si es 0), arriba o abajo
-                scale = abs(value) or 1.0
-                value += (2 * factors[i] - 1) * degradation.numeric_noise / 100 * scale
-            values[self.term_texts[i]] = _number(value)
+        if degradation.correlated:
+            values = self._correlated_values(state, observed)
+            self.counters.hidden_values += len(hidden)
+        else:
+            perturbed = _choose(
+                observed, size, degradation.noise, seed, trace, "noise-values", index
+            )
+            factors = _keys(size, seed, trace, "noise-factors", index) if perturbed else []
+            self.counters.hidden_values += len(hidden)
+            self.counters.perturbed_values += len(perturbed)
+            values = {}
+            for i in observed:
+                value = state.values[self.terms[i]]
+                if i in perturbed:  # hasta numeric_noise % (de 1 si es 0), arriba o abajo
+                    scale = abs(value) or 1.0
+                    value += (2 * factors[i] - 1) * degradation.numeric_noise / 100 * scale
+                values[self.term_texts[i]] = _number(value)
         observation: dict[str, Any] = {"true": true}
         if self.world == "open":
             observation["false"] = false
@@ -591,6 +781,29 @@ class _Observer:
         observation["values"] = values
         observation["unknown_values"] = [self.term_texts[i] for i in sorted(hidden)]
         return observation
+
+    def _correlated_values(self, state: State, observed: list[int]) -> dict[str, int | float]:
+        """Los valores observados con ruido correlado: en un episodio, alterados con el factor
+        del episodio (``bursts``) o congelados en el valor del primer estado del episodio
+        (``stuck``; si entonces no tenía valor, el de ahora)."""
+        degradation = self.degradation
+        episode = set(self.in_values)
+        values: dict[str, int | float] = {}
+        for i in observed:
+            value = state.values[self.terms[i]]
+            if i in episode:
+                self.counters.noisy_values += 1
+                if degradation.noise_model == "stuck":
+                    frozen = self.frozen_values[i]
+                    if frozen is not None and frozen != value:
+                        value = frozen
+                        self.counters.perturbed_values += 1
+                else:  # la alteración de siempre, con la escala del valor de este estado
+                    scale = abs(value) or 1.0
+                    value += (2 * self.factors[i] - 1) * degradation.numeric_noise / 100 * scale
+                    self.counters.perturbed_values += 1
+            values[self.term_texts[i]] = _number(value)
+        return values
 
 
 def write_trace(trace: Mapping[str, Any], stream: TextIO, *, compact: bool = False) -> None:

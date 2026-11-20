@@ -1,0 +1,81 @@
+{
+  "format": "pddldomains-trace",
+  "version": 1,
+  "generator": "pddldomains 1.1.0",
+  "collection": "ipc-2023-numeric/counters",
+  "domain": {
+    "name": "fn-counters",
+    "file": "ipc-2023-numeric/counters/domain.pddl",
+    "sha256": "9ff8d0d7f6e57ad0af7d5875202b0aa53b18d0cb28b79ef624ba0f3cde783ff3"
+  },
+  "problem": {
+    "name": "instance_4",
+    "file": "ipc-2023-numeric/counters/p01.pddl",
+    "id": "p01",
+    "sha256": "ff23f167bc2013f8f54f19ebe08755239b4c6c49871f278efaba693ba2845a20"
+  },
+  "plan": {
+    "file": "tests/datos/trazas/counters.plan",
+    "sha256": "69e1e43964557238eb5f39b2d50f598b4f8fdd717879956ea92a1ebdab68b03f",
+    "length": 12,
+    "planner": null,
+    "config": null,
+    "seed": null
+  },
+  "execution": {
+    "goal_reached": true,
+    "val": null
+  },
+  "degradation": {
+    "seed": 11,
+    "missing_percent": 25.0,
+    "missing_states_percent": 0.0,
+    "noise_percent": 20.0,
+    "numeric_noise_percent": 30.0,
+    "hidden_atoms": 0,
+    "hidden_values": 13,
+    "flipped_atoms": 0,
+    "perturbed_values": 13,
+    "missing_states": []
+  },
+  "world": "closed",
+  "universe": {
+    "kind": "dynamic",
+    "size": 0
+  },
+  "objects": {
+    "c0": "counter",
+    "c1": "counter",
+    "c2": "counter",
+    "c3": "counter"
+  },
+  "states": [
+    {"step": 0, "time": 0, "true": [], "unknown": [], "values": {"(value c0)": 6, "(value c1)": 4, "(value c2)": 2, "(value c3)": 0.1899060394}, "unknown_values": ["(max_int)"]},
+    {"step": 1, "time": 1, "true": [], "unknown": [], "values": {"(max_int)": 8, "(value c0)": 5, "(value c1)": 4.3128294391, "(value c2)": 2}, "unknown_values": ["(value c3)"]},
+    {"step": 2, "time": 2, "true": [], "unknown": [], "values": {"(max_int)": 7.4623269353, "(value c0)": 4, "(value c1)": 4, "(value c2)": 2}, "unknown_values": ["(value c3)"]},
+    {"step": 3, "time": 3, "true": [], "unknown": [], "values": {"(max_int)": 8, "(value c1)": 4, "(value c2)": 2, "(value c3)": -0.0759768633}, "unknown_values": ["(value c0)"]},
+    {"step": 4, "time": 4, "true": [], "unknown": [], "values": {"(value c0)": 1.9978995368, "(value c1)": 4, "(value c2)": 2, "(value c3)": 0}, "unknown_values": ["(max_int)"]},
+    {"step": 5, "time": 5, "true": [], "unknown": [], "values": {"(max_int)": 8, "(value c0)": 0.9400683488, "(value c1)": 4, "(value c2)": 2}, "unknown_values": ["(value c3)"]},
+    {"step": 6, "time": 6, "true": [], "unknown": [], "values": {"(max_int)": 8, "(value c0)": -0.2865618925, "(value c1)": 4, "(value c2)": 2}, "unknown_values": ["(value c3)"]},
+    {"step": 7, "time": 7, "true": [], "unknown": [], "values": {"(max_int)": 8, "(value c0)": 0, "(value c1)": 3.8231405822, "(value c2)": 2}, "unknown_values": ["(value c3)"]},
+    {"step": 8, "time": 8, "true": [], "unknown": [], "values": {"(max_int)": 8, "(value c1)": 2, "(value c2)": 2, "(value c3)": 0.0061199325}, "unknown_values": ["(value c0)"]},
+    {"step": 9, "time": 9, "true": [], "unknown": [], "values": {"(max_int)": 8, "(value c0)": -0.1848785066, "(value c2)": 2, "(value c3)": 0}, "unknown_values": ["(value c1)"]},
+    {"step": 10, "time": 10, "true": [], "unknown": [], "values": {"(value c0)": 0, "(value c1)": 1, "(value c2)": 2, "(value c3)": 1.1944926423}, "unknown_values": ["(max_int)"]},
+    {"step": 11, "time": 11, "true": [], "unknown": [], "values": {"(max_int)": 9.1138438874, "(value c0)": 0, "(value c1)": 1, "(value c2)": 2}, "unknown_values": ["(value c3)"]},
+    {"step": 12, "time": 12, "true": [], "unknown": [], "values": {"(max_int)": 8, "(value c1)": 1.0259817967, "(value c2)": 2, "(value c3)": 3}, "unknown_values": ["(value c0)"]}
+  ],
+  "actions": [
+    {"step": 1, "time": 1, "name": "decrement", "arguments": ["c0"]},
+    {"step": 2, "time": 2, "name": "decrement", "arguments": ["c0"]},
+    {"step": 3, "time": 3, "name": "decrement", "arguments": ["c0"]},
+    {"step": 4, "time": 4, "name": "decrement", "arguments": ["c0"]},
+    {"step": 5, "time": 5, "name": "decrement", "arguments": ["c0"]},
+    {"step": 6, "time": 6, "name": "decrement", "arguments": ["c0"]},
+    {"step": 7, "time": 7, "name": "decrement", "arguments": ["c1"]},
+    {"step": 8, "time": 8, "name": "decrement", "arguments": ["c1"]},
+    {"step": 9, "time": 9, "name": "decrement", "arguments": ["c1"]},
+    {"step": 10, "time": 10, "name": "increment", "arguments": ["c3"]},
+    {"step": 11, "time": 11, "name": "increment", "arguments": ["c3"]},
+    {"step": 12, "time": 12, "name": "increment", "arguments": ["c3"]}
+  ]
+}

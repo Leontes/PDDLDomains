@@ -1,0 +1,78 @@
+{
+  "format": "pddldomains-trace",
+  "version": 1,
+  "generator": "pddldomains 1.1.0",
+  "collection": "ipc-2023-numeric/zenotravel",
+  "domain": {
+    "name": "zenotravel",
+    "file": "ipc-2023-numeric/zenotravel/domain.pddl",
+    "sha256": "1adf6d3c04e95a77437246d9d96dd8402c8be39292f79f456c4444af14c7a023"
+  },
+  "problem": {
+    "name": "ztravel-1-2",
+    "file": "ipc-2023-numeric/zenotravel/p01.pddl",
+    "id": "p01",
+    "sha256": "daa230fc8ab58675684b7e6599f2f00ebf353158c89abc7449f4f75942a9f9e6"
+  },
+  "plan": {
+    "file": "tests/datos/trazas/zenotravel.plan",
+    "sha256": "20b13177d5826c12e0b236f35d492684405da02c071fe8cb9d55ca7dcd29fc5b",
+    "length": 8,
+    "planner": null,
+    "config": null,
+    "seed": null
+  },
+  "execution": {
+    "goal_reached": false,
+    "val": null
+  },
+  "degradation": {
+    "seed": 2,
+    "missing_percent": 10.0,
+    "missing_states_percent": 10.0,
+    "noise_percent": 15.0,
+    "numeric_noise_percent": 10.0,
+    "hidden_atoms": 16,
+    "hidden_values": 16,
+    "flipped_atoms": 16,
+    "perturbed_values": 16,
+    "missing_states": [
+      6
+    ]
+  },
+  "world": "closed",
+  "universe": {
+    "kind": "dynamic",
+    "size": 15
+  },
+  "objects": {
+    "city0": "city",
+    "city1": "city",
+    "city2": "city",
+    "person1": "person",
+    "person2": "person",
+    "person3": "person",
+    "plane1": "aircraft"
+  },
+  "states": [
+    {"step": 0, "time": 0, "true": ["(in person2 plane1)", "(located person1 city0)", "(located person2 city0)", "(located person3 city1)", "(located plane1 city2)"], "unknown": ["(located person1 city1)", "(located plane1 city0)"], "values": {"(capacity plane1)": 6000, "(distance city0 city0)": 0, "(distance city0 city1)": 678, "(distance city0 city2)": 775, "(distance city1 city1)": 0, "(distance city1 city2)": 810, "(distance city2 city0)": 775, "(distance city2 city1)": 810, "(distance city2 city2)": 0, "(fast-burn plane1)": 15.4733146016, "(fuel plane1)": 4000, "(slow-burn plane1)": 4, "(total-fuel-used)": 0, "(zoom-limit plane1)": 7.207649345}, "unknown_values": ["(distance city1 city0)", "(onboard plane1)"]},
+    {"step": 1, "time": 1, "true": ["(in person1 plane1)", "(located person2 city0)", "(located person2 city2)", "(located person3 city1)", "(located plane1 city0)", "(located plane1 city2)"], "unknown": ["(located person1 city0)", "(located person3 city0)"], "values": {"(capacity plane1)": 6000, "(distance city0 city0)": 0, "(distance city0 city1)": 678, "(distance city0 city2)": 775, "(distance city1 city0)": 678, "(distance city1 city1)": 0, "(distance city1 city2)": 810, "(distance city2 city0)": 775, "(distance city2 city1)": 810, "(distance city2 city2)": 0, "(fast-burn plane1)": 14.5883711803, "(onboard plane1)": 1, "(total-fuel-used)": 0, "(zoom-limit plane1)": 7.5617168493}, "unknown_values": ["(fuel plane1)", "(slow-burn plane1)"]},
+    {"step": 2, "time": 2, "true": ["(in person1 plane1)", "(located person2 city0)", "(located person2 city2)", "(located person3 city0)", "(located person3 city1)", "(located plane1 city0)"], "unknown": ["(located person3 city2)", "(located plane1 city2)"], "values": {"(distance city0 city0)": 0, "(distance city0 city2)": 775, "(distance city1 city0)": 678, "(distance city1 city1)": 0.0752896834, "(distance city1 city2)": 810, "(distance city2 city0)": 775, "(distance city2 city1)": 810, "(distance city2 city2)": 0, "(fast-burn plane1)": 15, "(fuel plane1)": 6000, "(onboard plane1)": 1, "(slow-burn plane1)": 4.0380687903, "(total-fuel-used)": 0, "(zoom-limit plane1)": 8}, "unknown_values": ["(capacity plane1)", "(distance city0 city1)"]},
+    {"step": 3, "time": 3, "true": ["(in person1 plane1)", "(in person3 plane1)", "(located person2 city0)", "(located person2 city1)", "(located person3 city1)", "(located plane1 city0)"], "unknown": ["(located person1 city0)", "(located person1 city2)"], "values": {"(capacity plane1)": 6000, "(distance city0 city0)": -0.0522637361, "(distance city0 city1)": 678, "(distance city0 city2)": 775, "(distance city1 city0)": 678, "(distance city1 city1)": 0, "(distance city1 city2)": 810, "(distance city2 city0)": 799.4266508474, "(distance city2 city1)": 810, "(fast-burn plane1)": 15, "(fuel plane1)": 6000, "(onboard plane1)": 1, "(slow-burn plane1)": 4, "(total-fuel-used)": 0}, "unknown_values": ["(distance city2 city2)", "(zoom-limit plane1)"]},
+    {"step": 4, "time": 4, "true": ["(located person1 city0)", "(located person1 city1)", "(located person3 city0)", "(located person3 city1)", "(located plane1 city0)"], "unknown": ["(in person2 plane1)", "(located person2 city0)"], "values": {"(capacity plane1)": 6000, "(distance city0 city0)": 0, "(distance city0 city2)": 775, "(distance city1 city0)": 678, "(distance city1 city1)": 0.0453676065, "(distance city1 city2)": 810, "(distance city2 city0)": 775, "(distance city2 city1)": 810, "(fast-burn plane1)": 15, "(fuel plane1)": 6000, "(onboard plane1)": 0, "(slow-burn plane1)": 4, "(total-fuel-used)": 0.0748849597, "(zoom-limit plane1)": 8}, "unknown_values": ["(distance city0 city1)", "(distance city2 city2)"]},
+    {"step": 5, "time": 5, "true": ["(in person1 plane1)", "(located person2 city0)", "(located person3 city1)", "(located plane1 city2)"], "unknown": ["(located person1 city0)", "(located person2 city1)"], "values": {"(capacity plane1)": 6000, "(distance city0 city0)": 0, "(distance city0 city1)": 678, "(distance city0 city2)": 775, "(distance city1 city0)": 678, "(distance city1 city1)": 0, "(distance city2 city0)": 775, "(distance city2 city1)": 810, "(distance city2 city2)": 0.0642400156, "(fast-burn plane1)": 15, "(onboard plane1)": 1, "(slow-burn plane1)": 4, "(total-fuel-used)": 0.0221532368, "(zoom-limit plane1)": 8}, "unknown_values": ["(distance city1 city2)", "(fuel plane1)"]},
+    {"step": 6, "time": 6, "missing": true},
+    {"step": 7, "time": 7, "true": ["(in person1 plane1)", "(located person2 city0)", "(located plane1 city0)"], "unknown": ["(located person1 city2)", "(located person3 city1)"], "values": {"(distance city0 city0)": 0, "(distance city0 city1)": 678, "(distance city0 city2)": 775, "(distance city1 city0)": 678, "(distance city1 city1)": 0, "(distance city1 city2)": 856.2646723243, "(distance city2 city0)": 775, "(distance city2 city1)": 810, "(distance city2 city2)": 0, "(fuel plane1)": 2900, "(onboard plane1)": 1, "(slow-burn plane1)": 4, "(total-fuel-used)": 3100, "(zoom-limit plane1)": 7.7656763506}, "unknown_values": ["(capacity plane1)", "(fast-burn plane1)"]},
+    {"step": 8, "time": 8, "true": ["(located person1 city0)", "(located person1 city2)", "(located person2 city0)", "(located person3 city1)", "(located person3 city2)", "(located plane1 city2)"], "unknown": ["(in person1 plane1)", "(located person2 city2)"], "values": {"(capacity plane1)": 6000, "(distance city0 city0)": 0, "(distance city0 city1)": 678, "(distance city0 city2)": 775, "(distance city1 city1)": 0, "(distance city1 city2)": 810, "(distance city2 city1)": 807.605667102, "(distance city2 city2)": 0, "(fast-burn plane1)": 15.2502236981, "(fuel plane1)": 2900, "(onboard plane1)": 0, "(slow-burn plane1)": 4, "(total-fuel-used)": 3100, "(zoom-limit plane1)": 8}, "unknown_values": ["(distance city1 city0)", "(distance city2 city0)"]}
+  ],
+  "actions": [
+    {"step": 1, "time": 1, "name": "board", "arguments": ["person1", "plane1", "city0"]},
+    {"step": 2, "time": 2, "name": "refuel", "arguments": ["plane1"]},
+    {"step": 3, "time": 3, "name": "fly-slow", "arguments": ["plane1", "city0", "city0"]},
+    {"step": 4, "time": 4, "name": "debark", "arguments": ["person1", "plane1", "city0"]},
+    {"step": 5, "time": 5, "name": "board", "arguments": ["person1", "plane1", "city0"]},
+    {"step": 6, "time": 6, "name": "fly-slow", "arguments": ["plane1", "city0", "city2"]},
+    {"step": 7, "time": 7, "name": "fly-fast", "arguments": ["plane1", "city2", "city2"]},
+    {"step": 8, "time": 8, "name": "debark", "arguments": ["person1", "plane1", "city2"]}
+  ]
+}

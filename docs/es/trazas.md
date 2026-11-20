@@ -7,6 +7,7 @@ pddldomains trace dominio.pddl p01.pddl p01.plan -o traza.json
 pddldomains trace --task rubiks-cube/p05                 # con el plan de referencia
 pddldomains trace --task blocks-strips-untyped/p01 mi.plan --missing 30 --noise 5 --seed 7
 pddldomains trace --task counters/p01 plan.txt --missing-states 20 --world open --val
+pddldomains trace --task rubiks-cube/p05 --noise 10 --noise-model bursts --noise-length 5
 pddldomains trace --task folding/p03 --planner lama --planner-config lama-first --planner-seed 1
 ```
 
@@ -113,10 +114,13 @@ instantáneas.
 | `--missing-states P` | falta el P % de los estados enteros |
 | `--noise P` | se invierte el P % de los átomos observados (no desconocidos) de cada estado y se altera el P % de sus valores numéricos observados |
 | `--numeric-noise Q` | un valor alterado cambia como mucho un Q % de su valor (de 1 si es 0), al alza o a la baja (por defecto, 10) |
+| `--noise-model M` | `independent` (por defecto): cada estado tiene su propio ruido; `bursts` o `stuck`: el ruido llega en episodios que duran varios estados (ver [Ruido correlado en el tiempo](#ruido-correlado-en-el-tiempo)) |
+| `--noise-length L` | con `bursts` o `stuck`, la longitud en estados de los bloques de los episodios (por defecto, 1; con `independent` tiene que ser 1) |
 | `--seed N` | la semilla (por defecto, 0) |
 
 - **Exacta**: los porcentajes se aplican en cada estado, redondeando: con 29 átomos y
-  `--missing 20`, cada estado tiene exactamente 6 desconocidos. `degradation` anota cuántos
+  `--missing 20`, cada estado tiene exactamente 6 desconocidos. Con el ruido correlado, el
+  ruido es exacto en promedio, no en cada estado (los huecos siguen siendo exactos). `degradation` anota cuántos
   átomos y valores se han ocultado, invertido o alterado en total, y qué estados faltan.
 - **Reproducible**: con los mismos ficheros y la misma semilla, la traza es idéntica. Cada
   elección (huecos, ruido, estados) usa su propia secuencia aleatoria, derivada de la
@@ -127,9 +131,43 @@ instantáneas.
   los mismos huecos ni el mismo ruido en cada paso.
 - **Anidada**: con la misma semilla, los huecos de `--missing 30` incluyen los de
   `--missing 20`, y lo mismo con los estados que faltan y con el ruido (con los mismos
-  huecos). Sirve para estudiar cómo empeora un método al quitarle información, sin que
+  huecos, el mismo modelo de ruido y la misma `L`). Con `stuck` están anidados los episodios,
+  pero no necesariamente los errores: un episodio más largo puede empezar antes y congelar
+  otro valor. Sirve para estudiar cómo empeora un método al quitarle información, sin que
   cambie todo de un porcentaje al siguiente.
 - Solo se degradan los estados. Las acciones se dan siempre completas.
+
+### Ruido correlado en el tiempo
+
+Con `--noise-model independent`, cada estado elige sus propios errores. Con un sensor real, un
+error suele durar varios estados seguidos: un sensor que se queda pegado, una lectura que
+llega tarde. Con `bursts` y `stuck`, los errores llegan en episodios:
+
+- Cada átomo del universo y cada fluente numérico, por separado, tiene una fase `φ` (al azar
+  entre 0 y `L - 1`), y el estado `s` (su número en la ejecución, cuenten o no los que faltan)
+  cae en su bloque `(s + φ) // L`. Está en un episodio si la clave aleatoria de ese bloque es
+  menor que `P / 100`. Un episodio es una racha de estados seguidos en uno.
+- Una observación está en un episodio con probabilidad exactamente `P / 100`, pero el número
+  de átomos en un episodio varía de un estado a otro, en torno al `P` %.
+- Un episodio dura un número entero de bloques (salvo en los extremos de la traza), en media
+  `L / (1 - P/100)` estados, y no empieza a la vez en todos los átomos: cada uno tiene su fase.
+- **`bursts`**: en un episodio, la observación de un átomo es la contraria del valor cierto
+  (si el valor cambia dentro del episodio, la observación cambia con él). Un valor numérico se
+  altera como con el ruido independiente, pero con un factor que se sortea una vez por
+  episodio: la dirección y la proporción se mantienen, con la escala del valor de cada estado.
+- **`stuck`**: en un episodio, la observación se queda en el valor cierto del primer estado
+  del episodio, para átomos y valores. Solo está mal donde el valor ha cambiado dentro del
+  episodio, así que un efecto se ve tarde y parece de una acción posterior. Aquí `P` es el
+  porcentaje de observaciones en un episodio, no el de observaciones erróneas, que es mucho
+  menor.
+- Los huecos son los mismos que con el ruido independiente, y los episodios corren por debajo
+  de ellos: un átomo oculto o un estado que falta no cortan un episodio, solo no se ven.
+
+La traza anota en `degradation`, además, `noise_model`, `noise_length`, `noisy_atoms` y
+`noisy_values` (las observaciones, no ocultas, que están en un episodio). `flipped_atoms` y
+`perturbed_values` siguen contando las que están mal: con `bursts` coinciden con `noisy_*`;
+con `stuck`, son menos. Con el ruido independiente (el de por defecto), la traza no lleva esos
+campos y es la misma, byte a byte, que antes de existir esta opción.
 
 ## Procedencia
 
@@ -184,7 +222,7 @@ from pddldomains.traces import Degradation, Provenance, generate_trace, write_tr
 
 trace = generate_trace(
     Path("domain.pddl"), Path("p01.pddl"), Path("p01.plan"),
-    degradation=Degradation(missing=30, noise=5, seed=7),
+    degradation=Degradation(missing=30, noise=5, seed=7),  # o noise_model="bursts", noise_length=5
     provenance=Provenance("lama", "lama-first", 1),
 )
 with open("traza.json", "w", encoding="utf-8") as stream:

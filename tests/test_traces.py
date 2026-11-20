@@ -188,7 +188,7 @@ def hidden_sets(trace: dict[str, Any]) -> list[set[str]]:
 
 
 def test_reproducible_and_nested() -> None:
-    def run(**values: float) -> dict[str, Any]:
+    def run(**values: Any) -> dict[str, Any]:
         return trace_of(ADL, ADL_PROBLEM, "(empty-box b1 b2)\n", Degradation(seed=5, **values))
 
     assert run(missing=40, noise=10) == run(missing=40, noise=10)

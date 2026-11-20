@@ -61,7 +61,7 @@ from pddldomains.index import INDEX_FILES, render_index
 from pddldomains.lint import Finding, lint_domain, lint_problem, summarize
 from pddldomains.pddl import Domain
 from pddldomains.sources import SourceError
-from pddldomains.traces import MAX_ATOMS, UNIVERSES
+from pddldomains.traces import MAX_ATOMS, NOISE_MODELS, UNIVERSES
 
 #: Código de salida cuando hay hallazgos.
 EXIT_FINDINGS = 1
@@ -455,6 +455,25 @@ def build_parser() -> argparse.ArgumentParser:
         default=10.0,
         metavar="%",
         help=_("cuánto se altera como mucho un valor numérico con ruido (por defecto, 10)"),
+    )
+    degradation.add_argument(
+        "--noise-model",
+        choices=NOISE_MODELS,
+        default="independent",
+        help=_(
+            "independent: cada estado tiene su propio ruido, exacto (por defecto); bursts: los "
+            "errores duran varios estados; stuck: la observación se queda en un valor anterior"
+        ),
+    )
+    degradation.add_argument(
+        "--noise-length",
+        type=int,
+        default=1,
+        metavar="L",
+        help=_(
+            "con bursts o stuck, la longitud en estados de los bloques de los episodios de "
+            "error (por defecto, 1)"
+        ),
     )
     degradation.add_argument(
         "--seed", type=int, default=0, help=_("semilla de la degradación (por defecto, 0)")
@@ -1002,7 +1021,14 @@ def cmd_trace(args: argparse.Namespace) -> int:
         noise=args.noise,
         numeric_noise=args.numeric_noise,
         seed=args.seed,
+        noise_model=args.noise_model,
+        noise_length=args.noise_length,
     )
+    try:
+        degradation.check()
+    except TraceError as error:  # antes de ejecutar el plan: no es un error suyo
+        print(f"error: {error}", file=sys.stderr)
+        return EXIT_INVALID_INPUT
     provenance = Provenance(args.planner, args.planner_config, args.planner_seed)
     try:
         trace = generate_trace(
