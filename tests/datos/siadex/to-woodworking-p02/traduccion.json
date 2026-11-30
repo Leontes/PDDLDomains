@@ -1,0 +1,349 @@
+{
+  "format": 1,
+  "from": "hddl",
+  "to": "hpdl",
+  "source": {
+    "collection": "ipc-2020-htn-total-order/woodworking",
+    "catalog": "v1.1-htn-1-gb8101ea-dirty"
+  },
+  "options": {
+    "parallel": "brackets",
+    "non_sp": "error"
+  },
+  "renamed": {
+    "type": {},
+    "constant": {},
+    "object": {},
+    "predicate": {},
+    "function": {},
+    "task": {},
+    "action": {},
+    "method": {}
+  },
+  "auxiliary": {
+    "predicates": [
+      "hddl_type_aboardsize",
+      "hddl_type_acolour",
+      "hddl_type_awood",
+      "hddl_type_board",
+      "hddl_type_glazer",
+      "hddl_type_grinder",
+      "hddl_type_highspeed_saw",
+      "hddl_type_immersion_varnisher",
+      "hddl_type_machine",
+      "hddl_type_part",
+      "hddl_type_planer",
+      "hddl_type_spray_varnisher",
+      "hddl_type_surface",
+      "hddl_type_treatmentstatus"
+    ],
+    "tasks": [
+      "hddl_root_p01",
+      "hddl_root_p02",
+      "hddl_root_p03",
+      "hddl_root_p04",
+      "hddl_root_p07",
+      "hddl_root_p08",
+      "hddl_root_p09",
+      "hddl_root_p10",
+      "hddl_root_p11",
+      "hddl_root_p12",
+      "hddl_root_p13",
+      "hddl_root_p14",
+      "hddl_root_p15",
+      "hddl_root_p16",
+      "hddl_root_p17",
+      "hddl_root_p18",
+      "hddl_root_p19",
+      "hddl_root_p20"
+    ],
+    "types": {
+      "aboardsize": "hddl_type_aboardsize",
+      "acolour": "hddl_type_acolour",
+      "awood": "hddl_type_awood",
+      "board": "hddl_type_board",
+      "glazer": "hddl_type_glazer",
+      "grinder": "hddl_type_grinder",
+      "highspeed_saw": "hddl_type_highspeed_saw",
+      "immersion_varnisher": "hddl_type_immersion_varnisher",
+      "machine": "hddl_type_machine",
+      "part": "hddl_type_part",
+      "planer": "hddl_type_planer",
+      "spray_varnisher": "hddl_type_spray_varnisher",
+      "surface": "hddl_type_surface",
+      "treatmentstatus": "hddl_type_treatmentstatus"
+    }
+  },
+  "problems": {
+    "p01": {
+      "root_task": "hddl_root_p01",
+      "root_arguments": [
+        "p1",
+        "red",
+        "p2",
+        "p0"
+      ],
+      "goal_check": true
+    },
+    "p02": {
+      "root_task": "hddl_root_p02",
+      "root_arguments": [
+        "p0",
+        "red",
+        "p2"
+      ],
+      "goal_check": true
+    },
+    "p03": {
+      "root_task": "hddl_root_p03",
+      "root_arguments": [
+        "p0",
+        "red",
+        "p1",
+        "p2",
+        "b0",
+        "pine",
+        "glazer0"
+      ],
+      "goal_check": true
+    },
+    "p04": {
+      "root_task": "hddl_root_p04",
+      "root_arguments": [
+        "p0",
+        "p1"
+      ],
+      "goal_check": true
+    },
+    "p05": {
+      "goal_check": true,
+      "root_task": null
+    },
+    "p06": {
+      "goal_check": true,
+      "root_task": null
+    },
+    "p07": {
+      "root_task": "hddl_root_p07",
+      "root_arguments": [
+        "p0",
+        "black",
+        "p1",
+        "p4",
+        "mauve",
+        "p3",
+        "p5",
+        "p2",
+        "blue"
+      ],
+      "goal_check": true
+    },
+    "p08": {
+      "root_task": "hddl_root_p08",
+      "root_arguments": [
+        "p0",
+        "green",
+        "p2",
+        "mauve",
+        "p3",
+        "p4",
+        "p1",
+        "black"
+      ],
+      "goal_check": true
+    },
+    "p09": {
+      "root_task": "hddl_root_p09",
+      "root_arguments": [
+        "p7",
+        "p8",
+        "p5",
+        "p6"
+      ],
+      "goal_check": true
+    },
+    "p10": {
+      "root_task": "hddl_root_p10",
+      "root_arguments": [
+        "p0",
+        "green",
+        "p2",
+        "mauve",
+        "p3",
+        "p5",
+        "p4",
+        "p1",
+        "black"
+      ],
+      "goal_check": true
+    },
+    "p11": {
+      "root_task": "hddl_root_p11",
+      "root_arguments": [
+        "p1",
+        "p2",
+        "p3",
+        "p0",
+        "red"
+      ],
+      "goal_check": true
+    },
+    "p12": {
+      "root_task": "hddl_root_p12",
+      "root_arguments": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4"
+      ],
+      "goal_check": true
+    },
+    "p13": {
+      "root_task": "hddl_root_p13",
+      "root_arguments": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4"
+      ],
+      "goal_check": true
+    },
+    "p14": {
+      "root_task": "hddl_root_p14",
+      "root_arguments": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6"
+      ],
+      "goal_check": true
+    },
+    "p15": {
+      "root_task": "hddl_root_p15",
+      "root_arguments": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6"
+      ],
+      "goal_check": true
+    },
+    "p16": {
+      "root_task": "hddl_root_p16",
+      "root_arguments": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8"
+      ],
+      "goal_check": true
+    },
+    "p17": {
+      "root_task": "hddl_root_p17",
+      "root_arguments": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8"
+      ],
+      "goal_check": true
+    },
+    "p18": {
+      "root_task": "hddl_root_p18",
+      "root_arguments": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "p9",
+        "p10",
+        "p11",
+        "p12",
+        "p13",
+        "p14"
+      ],
+      "goal_check": true
+    },
+    "p19": {
+      "root_task": "hddl_root_p19",
+      "root_arguments": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "p9",
+        "p10",
+        "p11",
+        "p12",
+        "p13",
+        "p14",
+        "p15",
+        "p16",
+        "p17",
+        "p18",
+        "p19"
+      ],
+      "goal_check": true
+    },
+    "p20": {
+      "root_task": "hddl_root_p20",
+      "root_arguments": [
+        "p0",
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "p9",
+        "p10",
+        "p11",
+        "p12",
+        "p13",
+        "p14",
+        "p15",
+        "p16",
+        "p17",
+        "p18",
+        "p19",
+        "p20",
+        "p21",
+        "p22",
+        "p23",
+        "p24"
+      ],
+      "goal_check": true
+    }
+  },
+  "warnings": []
+}

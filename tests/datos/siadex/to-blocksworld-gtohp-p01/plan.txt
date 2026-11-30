@@ -1,0 +1,43 @@
+==>
+0 nop
+1 unstack b2 b3
+2 put-down b2
+3 unstack b3 b5
+4 put-down b3
+5 unstack b5 b4
+6 put-down b5
+7 nop
+8 nop
+9 unstack b4 b1
+10 stack b4 b2
+11 nop
+12 nop
+13 unstack b4 b2
+14 put-down b4
+15 pick-up b1
+16 stack b1 b4
+17 nop
+18 nop
+19 nop
+20 pick-up b3
+21 stack b3 b1
+root 22 30 35
+22 do_put_on b4 b2 -> m1_do_put_on 23 27 28 29
+23 do_clear b4 -> m7_do_clear 24 5 6
+24 do_clear b5 -> m7_do_clear 25 3 4
+25 do_clear b3 -> m7_do_clear 26 1 2
+26 do_clear b2 -> m6_do_clear 0
+27 do_clear b2 -> m6_do_clear 7
+28 do_on_table b2 -> m3_do_on_table 8
+29 do_move b4 b2 -> m5_do_move 9 10
+30 do_put_on b1 b4 -> m1_do_put_on 31 32 33 34
+31 do_clear b1 -> m6_do_clear 11
+32 do_clear b4 -> m6_do_clear 12
+33 do_on_table b4 -> m2_do_on_table 13 14
+34 do_move b1 b4 -> m4_do_move 15 16
+35 do_put_on b3 b1 -> m1_do_put_on 36 37 38 39
+36 do_clear b3 -> m6_do_clear 17
+37 do_clear b1 -> m6_do_clear 18
+38 do_on_table b1 -> m3_do_on_table 19
+39 do_move b3 b1 -> m4_do_move 20 21
+<==

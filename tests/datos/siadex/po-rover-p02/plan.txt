@@ -1,0 +1,27 @@
+==>
+0 sample_soil rover0 rover0store waypoint0
+1 communicate_soil_data rover0 general waypoint0 waypoint0 waypoint1
+2 drop rover0 rover0store
+3 sample_rock rover0 rover0store waypoint0
+4 communicate_rock_data rover0 general waypoint0 waypoint0 waypoint1
+5 calibrate rover0 camera0 objective0 waypoint0
+6 take_image rover0 waypoint0 objective1 camera0 low_res
+7 communicate_image_data rover0 general objective1 low_res waypoint0 waypoint1
+root 8 13 18
+8 get_soil_data waypoint0 -> m-get_soil_data 9 10 0 11
+9 navigate_abs rover0 waypoint0 -> m-navigate_abs-2
+10 empty-store rover0store rover0 -> m-empty-store-1
+11 send_soil_data rover0 waypoint0 -> m-send_soil_data 12 1
+12 navigate_abs rover0 waypoint0 -> m-navigate_abs-2
+13 get_rock_data waypoint0 -> m-get_rock_data 14 15 3 16
+14 navigate_abs rover0 waypoint0 -> m-navigate_abs-2
+15 empty-store rover0store rover0 -> m-empty-store-2 2
+16 send_rock_data rover0 waypoint0 -> m-send_rock_data 17 4
+17 navigate_abs rover0 waypoint0 -> m-navigate_abs-2
+18 get_image_data objective1 low_res -> m-get_image_data 19 21 6 22
+19 calibrate_abs rover0 camera0 -> m-calibrate_abs 20 5
+20 navigate_abs rover0 waypoint0 -> m-navigate_abs-2
+21 navigate_abs rover0 waypoint0 -> m-navigate_abs-2
+22 send_image_data rover0 objective1 low_res -> m-send_image_data 23 7
+23 navigate_abs rover0 waypoint0 -> m-navigate_abs-2
+<==

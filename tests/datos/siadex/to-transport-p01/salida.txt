@@ -1,0 +1,210 @@
+
+Root:0-1-
+===
+Tarea:0
+
+(:method m_deliver_ordering_0
+:precondition
+      (and
+         (hddl_type_location city_loc_1)
+         (hddl_type_vehicle truck_0)
+      )
+
+:tasks (
+   (get_to truck_0 city_loc_1)
+   (load truck_0 city_loc_1 package_0)
+   (get_to truck_0 city_loc_0)
+   (unload truck_0 city_loc_0 package_0)
+)
+)
+===
+Tarea:2
+
+(:method m_drive_to_ordering_0
+:precondition
+      (hddl_type_location city_loc_2)
+:tasks (
+   (drive truck_0 city_loc_2 city_loc_1)
+)
+)
+===
+Tarea:6
+
+===
+Tarea:3
+
+(:method m_load_ordering_0
+:precondition
+      (and
+         (hddl_type_capacity_number capacity_0)
+         (hddl_type_capacity_number capacity_1)
+      )
+
+:tasks (
+   (pick_up truck_0 city_loc_1 package_0 capacity_0 capacity_1)
+)
+)
+===
+Tarea:8
+
+===
+Tarea:4
+
+(:method m_drive_to_ordering_0
+:precondition
+      (hddl_type_location city_loc_1)
+:tasks (
+   (drive truck_0 city_loc_1 city_loc_0)
+)
+)
+===
+Tarea:10
+
+===
+Tarea:5
+
+(:method m_unload_ordering_0
+:precondition
+      (and
+         (hddl_type_capacity_number capacity_0)
+         (hddl_type_capacity_number capacity_1)
+      )
+
+:tasks (
+   (drop truck_0 city_loc_0 package_0 capacity_0 capacity_1)
+)
+)
+===
+Tarea:12
+
+===
+Tarea:1
+
+(:method m_deliver_ordering_0
+:precondition
+      (and
+         (hddl_type_location city_loc_1)
+         (hddl_type_vehicle truck_0)
+      )
+
+:tasks (
+   (get_to truck_0 city_loc_1)
+   (load truck_0 city_loc_1 package_1)
+   (get_to truck_0 city_loc_2)
+   (unload truck_0 city_loc_2 package_1)
+)
+)
+===
+Tarea:14
+
+(:method m_drive_to_ordering_0
+:precondition
+      (hddl_type_location city_loc_0)
+:tasks (
+   (drive truck_0 city_loc_0 city_loc_1)
+)
+)
+===
+Tarea:18
+
+===
+Tarea:15
+
+(:method m_load_ordering_0
+:precondition
+      (and
+         (hddl_type_capacity_number capacity_0)
+         (hddl_type_capacity_number capacity_1)
+      )
+
+:tasks (
+   (pick_up truck_0 city_loc_1 package_1 capacity_0 capacity_1)
+)
+)
+===
+Tarea:20
+
+===
+Tarea:16
+
+(:method m_drive_to_ordering_0
+:precondition
+      (hddl_type_location city_loc_1)
+:tasks (
+   (drive truck_0 city_loc_1 city_loc_2)
+)
+)
+===
+Tarea:22
+
+===
+Tarea:17
+
+(:method m_unload_ordering_0
+:precondition
+      (and
+         (hddl_type_capacity_number capacity_0)
+         (hddl_type_capacity_number capacity_1)
+      )
+
+:tasks (
+   (drop truck_0 city_loc_2 package_1 capacity_0 capacity_1)
+)
+)
+===
+Tarea:24
+
+===
+?v <- truck_0
+?l1 <- city_loc_1
+?l1 <- city_loc_2
+?s2 <- capacity_1
+?s1 <- capacity_0
+?l1 <- city_loc_1
+?s2 <- capacity_1
+?s1 <- capacity_0
+?v <- truck_0
+?l1 <- city_loc_1
+?l1 <- city_loc_0
+?s2 <- capacity_1
+?s1 <- capacity_0
+?l1 <- city_loc_1
+?s2 <- capacity_1
+?s1 <- capacity_0
+===
+Lista de tareas: 
+[0] <i> :unexpanded (deliver package_0 city_loc_0)
+[1] <i> :unexpanded (deliver package_1 city_loc_2)
+[2] <i> :unexpanded (get_to truck_0 city_loc_1)
+[3] <i> :unexpanded (load truck_0 city_loc_1 package_0)
+[4] <i> :unexpanded (get_to truck_0 city_loc_0)
+[5] <i> :unexpanded (unload truck_0 city_loc_0 package_0)
+[6] <i> :unexpanded (drive truck_0 city_loc_2 city_loc_1)
+[7] :action (drive truck_0 city_loc_2 city_loc_1)
+[8] <i> :unexpanded (pick_up truck_0 city_loc_1 package_0 capacity_0 capacity_1)
+[9] :action (pick_up truck_0 city_loc_1 package_0 capacity_0 capacity_1)
+[10] <i> :unexpanded (drive truck_0 city_loc_1 city_loc_0)
+[11] :action (drive truck_0 city_loc_1 city_loc_0)
+[12] <i> :unexpanded (drop truck_0 city_loc_0 package_0 capacity_0 capacity_1)
+[13] :action (drop truck_0 city_loc_0 package_0 capacity_0 capacity_1)
+[14] <i> :unexpanded (get_to truck_0 city_loc_1)
+[15] <i> :unexpanded (load truck_0 city_loc_1 package_1)
+[16] <i> :unexpanded (get_to truck_0 city_loc_2)
+[17] <i> :unexpanded (unload truck_0 city_loc_2 package_1)
+[18] <i> :unexpanded (drive truck_0 city_loc_0 city_loc_1)
+[19] :action (drive truck_0 city_loc_0 city_loc_1)
+[20] <i> :unexpanded (pick_up truck_0 city_loc_1 package_1 capacity_0 capacity_1)
+[21] :action (pick_up truck_0 city_loc_1 package_1 capacity_0 capacity_1)
+[22] <i> :unexpanded (drive truck_0 city_loc_1 city_loc_2)
+[23] :action (drive truck_0 city_loc_1 city_loc_2)
+[24] <i> :unexpanded (drop truck_0 city_loc_2 package_1 capacity_0 capacity_1)
+[25] :action (drop truck_0 city_loc_2 package_1 capacity_0 capacity_1)
+###
+:action (drive truck_0 city_loc_2 city_loc_1)
+:action (pick_up truck_0 city_loc_1 package_0 capacity_0 capacity_1)
+:action (drive truck_0 city_loc_1 city_loc_0)
+:action (drop truck_0 city_loc_0 package_0 capacity_0 capacity_1)
+:action (drive truck_0 city_loc_0 city_loc_1)
+:action (pick_up truck_0 city_loc_1 package_1 capacity_0 capacity_1)
+:action (drive truck_0 city_loc_1 city_loc_2)
+:action (drop truck_0 city_loc_2 package_1 capacity_0 capacity_1)

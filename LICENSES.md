@@ -82,3 +82,9 @@ and build in `tools/`, which is not part of the repository, [VAL](https://github
 (BSD-3-Clause), [pandaPIparser](https://github.com/panda-planner-dev/pandaPIparser)
 (BSD-3-Clause), pddl-generators, the generators of the IPC 2023 domains and the HTN IPC ones
 that are not translated, each under its own terms.
+
+`scripts/build_siadex.sh` clones and builds in `tools/HPDL-Planner` the
+[SIADEX](https://github.com/UGR-IntelligentSystemsGroup/HPDL-Planner) planner (HPDL-Planner),
+which has no license: nothing of it is copied into this repository or distributed with it. The
+HDDL → HPDL translator and the converter of its plans are written from its observed behaviour
+(the files it reads and the output it writes), not from its code.

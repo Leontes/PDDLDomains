@@ -5,8 +5,8 @@
 El catálogo trae los benchmarks jerárquicos de las IPC de 2020 y 2023 en HDDL, la extensión
 jerárquica de PDDL: tareas abstractas (`:task`), métodos que las descomponen (`:method`) y,
 en cada problema, una red de tareas inicial (`:htn`). Las herramientas del repositorio los
-leen, los clasifican, los revisan, validan sus planes, generan problemas nuevos con su plan y
-sacan trazas de sus planes.
+leen, los clasifican, los revisan, validan sus planes, generan problemas nuevos con su plan,
+sacan trazas de sus planes y los traducen a HPDL para el planificador SIADEX.
 
 ```bash
 pddldomains list --type hierarchical                      # las colecciones jerárquicas
@@ -16,6 +16,7 @@ pddldomains validate --task ipc-2020-htn-total-order/transport/p01 plan.txt
 pddldomains generate htn-walk -p collection=ipc-2020-htn-total-order/transport -n 10
 pddldomains generate htn-depots -n 10 -p crates=4..8          # un generador de la IPC
 pddldomains trace --task ipc-2020-htn-total-order/transport/p01 plan.txt --missing 20
+pddldomains translate --to hpdl ipc-2020-htn-total-order/transport -o salidas/hpdl
 ```
 
 ## Colecciones
@@ -245,6 +246,130 @@ dominio, no para medir.
 traza el identificador de cada acción y la descomposición (`hierarchy`: `root` y las tareas
 con su método y sus subtareas), sin degradar. Ver [trazas.md](trazas.md).
 
+## HPDL y SIADEX
+
+[SIADEX](https://github.com/UGR-IntelligentSystemsGroup/HPDL-Planner) es un planificador HTN
+que lee HPDL (HTN-PDDL). `pddldomains translate --to hpdl` traduce las colecciones
+jerárquicas a HPDL, y `pddldomains translate plan --from siadex` convierte los planes de
+SIADEX al formato de las IPC sobre el HDDL original, para validarlos con pandaPIparser. La
+traducción es correcta: todo plan que SIADEX encuentra para un problema traducido es un plan
+válido del HDDL original. Lo que se puede perder es completitud, y se dice dónde.
+
+```bash
+pddldomains translate --to hpdl ipc-2020-htn-total-order/transport -o salidas/hpdl
+pddldomains translate --to hpdl DOMINIO.hddl PROBLEMA.hddl... -o DIR      # ficheros sueltos
+pddldomains dataset htn-smoke-test --export salidas/smoke --to hpdl        # un dataset
+D=salidas/hpdl/ipc-2020-htn-total-order/transport
+tools/bin/siadex -d $D/domain.hpdl -p $D/p01.hpdl > salida.txt 2>&1
+pddldomains translate plan --from siadex salida.txt --map $D/traduccion.json -o plan.txt
+pddldomains validate --task ipc-2020-htn-total-order/transport/p01 plan.txt
+pddldomains siadex --task ipc-2020-htn-total-order/transport/p01           # todo junto
+```
+
+Cada colección se escribe en `DIR/<colección>/`: `domain.hpdl` (uno por colección, o
+`domain-pNN.hpdl` si el HDDL tiene uno por problema), un `pNN.hpdl` por problema y el mapa,
+`traduccion.json`. Los nombres y su grafía son los del HDDL, y la misma entrada da siempre los
+mismos bytes. Las dos colecciones de HDDL 2.1 (temporales) todavía no se traducen: `dataset
+--to hpdl` las salta con un aviso.
+
+### Las reglas
+
+| Regla | Qué hace |
+|-------|----------|
+| T1. Requisitos | `:hierarchy` pasa a `:htn-expansion` y los numéricos a `:fluents`; `:method-preconditions` y `:method-constraints` se quitan, y se añaden los que exige lo que escribe el traductor (`:conditional-effects`, `:equality`, `:universal-preconditions`…). |
+| T2. Nombres | Se renombran, con `_2`, `_3`…, los que SIADEX no admite o no distingue: `bind` y `between`, los que solo se diferencian en las mayúsculas (tipos, constantes, objetos, predicados, funciones, tareas y acciones son un solo espacio de nombres) y los que no empiezan por una letra (que llevan además el prefijo `n`). Un nombre no ASCII es un error. Los nombres que crea el traductor empiezan por `hddl_` y no chocan con ninguno. |
+| T3. Tipos | La jerarquía se copia (la herencia múltiple, con `either`). Para enumerar los objetos de un tipo `T` se declara `(hddl_type_T ?x - object)`, y cada problema lleva un hecho por cada objeto o constante de `T` o de sus subtipos. Solo para los tipos que hacen falta. |
+| T4. Acciones | Se copian. `(not (exists …))`, que SIADEX evalúa mal, pasa a `(forall … (not …))` en todas las condiciones. Las adiciones y los borrados se condicionan para rodear un fallo de SIADEX al volver atrás (abajo). |
+| T5. Cabecera de los métodos | Los métodos van dentro de su tarea, con los parámetros de esta. La cabecera (`:task`) pasa a comprobaciones: una variable repetida da `(= ?a ?b)`; una constante, `(= ?a c)`; un tipo más estrecho que el de la tarea, `(hddl_type_T ?a - T)`. Las demás variables se renombran si chocan con los parámetros. |
+| T6. Precondición | SIADEX liga de izquierda a derecha y solo con literales positivos, así que la precondición se reordena: primero los literales positivos (con el tipo anotado, `?y - T`, si es más estrecho que el del predicado); después `(hddl_type_T ?v - T)` por cada variable que no ligan (por ejemplo, las que solo están en las subtareas); el resto de la precondición, y las comprobaciones de T5 y T7. |
+| T7. Restricciones | `(= u v)` con una variable libre la elimina (el `=` de SIADEX no liga); `(not (= u v))` va como comprobación; cualquier otra es un error. |
+| T8. Redes | El orden parcial se descompone en serie y paralelo: secuencias, `( … )`, y bloques sin orden, `[ … ]` (o `< … >` con `--parallel angles`). Una red que no es serie-paralelo da un error; con `--non-sp linearize` se toma una extensión lineal, con un aviso. Un bloque sin orden al final de una secuencia lleva detrás una inline vacía, por otro fallo de SIADEX (abajo). |
+| T9. Red inicial | Va en `:tasks-goal`. Si tiene variables (`:htn :parameters`), pasa a ser la red del único método de una tarea auxiliar, `hddl_root_<problema>`, que recibe los objetos que usa la red y liga las variables en su precondición; el problema llama a esa tarea. SIADEX no propaga la ligadura de una variable de la red objetivo (abajo). |
+| T10. Objetivo | Un `:goal` que no está vacío se comprueba con una inline al final de la red objetivo, que no sale en el plan. |
+| T11. Objetos y estado inicial | Se copian, con los hechos de tipo de T3. Los de los objetos de la red inicial van al final: SIADEX prueba las ligaduras en el orden de `:init`, y así no empieza por el destino de una tarea recursiva por la izquierda, que puede llevarle a una recursión sin fin. |
+| T12. Errores | Las acciones durativas y los métodos de HDDL 2.1, las restricciones que no son `=` ni `not =`, las redes que no son serie-paralelo (sin `--non-sp linearize`), los tipos `either` en variables de métodos y los nombres no ASCII dan un error que dice qué y dónde. |
+
+### Qué se pierde con `[ ]`
+
+SIADEX ejecuta las tareas de un bloque `[ ]` en el orden escrito, sin volver atrás sobre él y
+sin intercalar sus subtareas: si la única solución necesita otro orden, o intercalar las
+subtareas de dos tareas sin orden entre sí, no la encuentra. `< >` prueba todos los órdenes e
+intercala, así que no pierde soluciones, pero la búsqueda crece mucho: en `htn-smoke-test` no
+resuelve ninguno más y da 26 planes en vez de 29, porque rover, transport y woodworking de
+orden parcial se quedan sin memoria. Por eso `[ ]` es la opción por defecto. Con `--non-sp linearize` se pierden además los demás órdenes de la red (hoy todas
+las redes del catálogo son serie-paralelo).
+
+### El mapa
+
+`traduccion.json` guarda lo que hace falta para volver al HDDL original:
+
+- `source`: la colección y la versión del catálogo (`git describe`);
+- `options`: las opciones de la traducción;
+- `renamed`: por clase de nombre, solo los que cambian (original → HPDL);
+- `auxiliary`: lo que crea el traductor: los predicados (`predicates`), el predicado de tipo
+  de cada tipo (`types`) y las tareas raíz (`tasks`);
+- `problems`: por problema, si comprueba el `:goal` (`goal_check`), su tarea raíz y los
+  objetos que recibe (`root_task` y `root_arguments`) y, si tiene un dominio propio, cuál
+  (`domain`);
+- `warnings`: los avisos de la traducción (pérdidas de completitud).
+
+El conversor quita del plan las inlines y la tarea raíz (sus subtareas pasan a ser las de
+`root`) y devuelve a cada nombre el original.
+
+### Ejecutar SIADEX
+
+`scripts/build_siadex.sh` clona HPDL-Planner en `tools/HPDL-Planner` (commit `1d61e4b`),
+corrige el enlazado de su `CMakeLists.txt` y lo compila en un contenedor Docker con Ubuntu
+20.04, porque necesita Python 2.7. Hacen falta git y Docker. Deja en `tools/bin/siadex` un
+envoltorio que lo ejecuta en ese contenedor:
+
+```bash
+tools/bin/siadex [--time S] [--memory MB] [--depth_limit N | --no-depth-limit] \
+                 -d DOMINIO.hpdl -p PROBLEMA.hpdl
+```
+
+Siempre con `-t` (el árbol de la descomposición, que necesita el conversor) y, por defecto,
+con 60 s, 2048 MB de memoria virtual y profundidad 2000. El límite de profundidad hace falta
+porque SIADEX busca en profundidad sin detectar ciclos: con un método recursivo puede bajar sin
+fin hasta quedarse sin memoria. No admite `-x`, que da un fallo de segmentación. El árbol sale
+por stderr y el plan por stdout, y el conversor necesita los dos (`> salida.txt 2>&1`).
+
+`pddldomains siadex` lo hace todo: traduce (con caché en `.cache/hpdl/`), resuelve, convierte
+el plan y lo valida, y escribe una línea por problema con el resultado (`plan`, `no-plan`,
+`memory`, `time`, `parse-error` o `error`), las acciones y la validación. Admite colecciones,
+datasets y `--task`, y `-o DIR` guarda las salidas y los planes. `pddldomains tools` dice si
+SIADEX está instalado.
+
+Con 60 s, 2 GB y profundidad 2000, de los 38 problemas de `htn-smoke-test` que se traducen,
+SIADEX encuentra 29 planes, todos válidos con pandaPIparser y con el verificador interno; 3 se
+quedan sin tiempo (monroe), 4 sin memoria (freecell, hiking, logistics y satellite-gtohp) y 2
+sin plan (pcp y colouring). Estos dos necesitan intercalar las subtareas de tareas sin orden
+entre sí (en pcp, cada acción de una gramática pasa el turno a la otra; en colouring, las filas
+y las líneas se sincronizan por una «cinta»), lo que no se puede con `[ ]`. Con `< >` tampoco
+los resuelve: incluso con 4 GB y 10 minutos, se queda sin memoria buscando (colouring, en
+menos de un minuto; pcp, a los diez, o sin límite de profundidad, sin tiempo).
+
+### Fallos de SIADEX que rodea la traducción
+
+- **La ligadura de una variable de la red objetivo no se propaga.** Ni la de una inline, ni la
+  de la precondición de un método sobre los parámetros de su tarea, ni la de una acción llegan
+  a las demás apariciones de la variable; si nada más la liga, SIADEX aborta con «Trying to
+  assert a literal in the current state with unbound vars». Sí llegan a sus subtareas las
+  variables que un método liga en su precondición: de ahí la tarea raíz de T9.
+- **Un bloque sin orden al final de una red.** Si la red de un método acaba en un bloque `[ ]`
+  o `< >`, SIADEX no lo termina entero antes de lo que sigue a la tarea en la red de arriba: se
+  queda sin plan («Empty stack») o da «Trying to expand an expanded task». Una inline vacía al
+  final de la secuencia lo evita (T8).
+- **Deshacer la adición de un hecho que ya era cierto lo borra.** Al volver atrás sobre una
+  acción que añadió un hecho que ya era cierto, SIADEX lo quita del estado, que queda mal:
+  deja de encontrar soluciones (le pasaba a woodworking) y podría dar planes que no son
+  válidos. Cada adición se condiciona a que el hecho no sea cierto, `(when (not (p u)) (p u))`,
+  y cada borrado del mismo predicado a que la acción no añada el mismo hecho,
+  `(when (not (= t u)) (not (p t)))`, para conservar la semántica de PDDL (la adición gana).
+  Deshacer el borrado de un hecho falso no da problemas.
+- **`(not (exists …))` falla siempre** (T4), y una comparación o una negación con una variable
+  libre no la liga (T6).
+
 ## Desde Python
 
 ```python
@@ -256,4 +381,17 @@ engine = Decomposer(read_domain(read_text(dominio)), read_problem(read_text(prob
 plan = engine.solve_network(engine.problem.htn, engine.initial_state(), random.Random(1))
 print(plan.text())                       # el plan en el formato de las IPC
 engine.verify(read_plan(texto))          # lo que falla de un plan ([] si es válido)
+```
+
+La traducción a HPDL y el conversor de los planes de SIADEX:
+
+```python
+from pddldomains.hpdl import HPDLOptions, translate_domain, translate_problem
+from pddldomains.siadex import siadex_plan
+
+hpdl, mapa = translate_domain(
+    texto_dominio, HPDLOptions(parallel="angles"), problems=[texto_problema]
+)
+problema = translate_problem(texto_problema, texto_dominio, mapa)
+plan = siadex_plan(salida_siadex, mapa)  # un HTNPlan; plan.text(), en el formato de las IPC
 ```

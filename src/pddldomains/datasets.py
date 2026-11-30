@@ -404,21 +404,38 @@ def to_csv(dataset: Dataset, *, relative_to: Path | None = None) -> str:
     return output.getvalue()
 
 
-def export(dataset: Dataset, destination: Path, *, link: bool = False, force: bool = False) -> int:
+def export(
+    dataset: Dataset,
+    destination: Path,
+    *,
+    link: bool = False,
+    force: bool = False,
+    to: str | None = None,
+    options: Any = None,
+    catalog: str | None = None,
+    skipped: list[str] | None = None,
+) -> int:
     """Copia el dataset a ``destination/<grupo>/`` (dominio, problemas y planes).
 
     Cada grupo queda con el formato del catálogo: ``domain.pddl`` (o ``domain-pNN.pddl``) y
     ``pNN.pddl``, o ``.hddl`` en las colecciones jerárquicas. Con ``link`` se crean enlaces
-    simbólicos en lugar de copias. Se escribe además ``dataset.json`` con la lista de
-    problemas (rutas relativas al destino).
+    simbólicos en lugar de copias. Con ``to="hpdl"``, los dominios y los problemas se traducen
+    a HPDL (:mod:`pddldomains.hpdl`, con las ``options`` de :class:`~pddldomains.hpdl.HPDLOptions`
+    y la versión ``catalog`` en el mapa), con el mapa de la traducción en cada grupo; con
+    ``skipped``, los grupos que no se pueden traducir se saltan (y su error se añade a la lista)
+    en lugar de dar un error. Se escribe
+    además ``dataset.json`` con la lista de problemas (rutas relativas al destino).
     Devuelve el número de ficheros escritos.
     """
     if destination.exists() and any(destination.iterdir()) and not force:
         raise DatasetError(
             _("{path} no está vacío (use --force para sobrescribir)", path=destination)
         )
+    if to not in (None, "hpdl"):
+        raise DatasetError(_("no se sabe exportar a '{format}'", format=to))
     written = 0
     sources: dict[Path, Path] = {}
+    translated: dict[str, dict[str, str]] = {}  # por grupo, de cada problema su dominio
     for group, entries in dataset.groups().items():
         directory = destination / group
         collections = {entry.task.collection for entry in entries}
@@ -427,15 +444,32 @@ def export(dataset: Dataset, destination: Path, *, link: bool = False, force: bo
             raise DatasetError(
                 _("el grupo '{group}' mezcla colecciones ({names})", group=group, names=names)
             )
+        if to == "hpdl":
+            from pddldomains.hpdl import TranslationError, translate_tasks, write_translation
+
+            tasks = [entry.task for entry in entries]
+            try:
+                translation = translate_tasks(
+                    tasks, options, collection=tasks[0].collection, catalog=catalog
+                )
+            except TranslationError as error:
+                if skipped is None:
+                    raise DatasetError(f"{tasks[0].collection}: {error}") from error
+                skipped.append(f"{tasks[0].collection}: {error}")
+                continue
+            written += len(write_translation(translation, directory))
+            translated[group] = {task.name: task.domain.with_suffix(".hpdl").name for task in tasks}
         for entry in entries:
             task = entry.task
-            files = [
-                (task.domain, directory / task.domain.name),
-                (task.problem, directory / task.problem.name),
-            ]
+            copies: list[tuple[Path, Path]] = []
+            if to is None:
+                copies += [
+                    (task.domain, directory / task.domain.name),
+                    (task.problem, directory / task.problem.name),
+                ]
             if task.plan is not None:
-                files.append((task.plan, directory / task.plan.name))
-            for source, target in files:
+                copies.append((task.plan, directory / task.plan.name))
+            for source, target in copies:
                 if target in sources:
                     if sources[target] != source:
                         raise DatasetError(
@@ -452,15 +486,25 @@ def export(dataset: Dataset, destination: Path, *, link: bool = False, force: bo
                     shutil.copy2(source, target)
                 written += 1
     manifest = Dataset(dataset.name, dataset.description, [])
-    manifest_entries = [
-        {
-            **entry.to_dict(),
-            "domain_file": f"{entry.group}/{entry.task.domain.name}",
-            "problem_file": f"{entry.group}/{entry.task.problem.name}",
-            "plan_file": f"{entry.group}/{entry.task.plan.name}" if entry.task.plan else None,
+    manifest_entries = []
+    for entry in dataset.entries:
+        task = entry.task
+        if to == "hpdl" and entry.group not in translated:
+            continue  # no se ha podido traducir
+        files = {
+            "domain_file": f"{entry.group}/{task.domain.name}",
+            "problem_file": f"{entry.group}/{task.problem.name}",
         }
-        for entry in dataset.entries
-    ]
+        if to == "hpdl":
+            from pddldomains.hpdl import MAP_FILE
+
+            files = {
+                "domain_file": f"{entry.group}/{translated[entry.group][task.name]}",
+                "problem_file": f"{entry.group}/{task.name}.hpdl",
+                "map_file": f"{entry.group}/{MAP_FILE}",
+            }
+        plan = f"{entry.group}/{task.plan.name}" if task.plan else None
+        manifest_entries.append({**entry.to_dict(), **files, "plan_file": plan})
     destination.mkdir(parents=True, exist_ok=True)
     (destination / "dataset.json").write_text(
         json.dumps(

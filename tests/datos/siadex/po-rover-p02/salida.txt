@@ -1,0 +1,336 @@
+
+Root:0-1-2-3-
+===
+Tarea:0
+
+(:method m-get_soil_data
+:precondition
+      (and
+         (store_of rover0store rover0)
+         (equipped_for_soil_analysis rover0)
+      )
+
+:tasks (
+   (navigate_abs rover0 waypoint0)
+   (empty-store rover0store rover0)
+   (sample_soil rover0 rover0store waypoint0)
+   (send_soil_data rover0 waypoint0)
+)
+)
+===
+Tarea:4
+
+(:method m-navigate_abs-2
+:precondition
+      (at rover0 waypoint0)
+:tasks (
+   (:inline () ())
+)
+)
+===
+Tarea:8
+
+===
+Tarea:5
+
+(:method m-empty-store-1
+:precondition
+      (empty rover0store)
+:tasks (
+   (:inline () ())
+)
+)
+===
+Tarea:10
+
+===
+Tarea:6
+
+===
+Tarea:7
+
+(:method m-send_soil_data
+:precondition
+      (and
+         (at_lander general waypoint1)
+         (visible waypoint0 waypoint1)
+      )
+
+:tasks (
+   (navigate_abs rover0 waypoint0)
+   (communicate_soil_data rover0 general waypoint0 waypoint0 waypoint1)
+)
+)
+===
+Tarea:13
+
+(:method m-navigate_abs-2
+:precondition
+      (at rover0 waypoint0)
+:tasks (
+   (:inline () ())
+)
+)
+===
+Tarea:15
+
+===
+Tarea:14
+
+===
+Tarea:1
+
+(:method m-get_rock_data
+:precondition
+      (and
+         (equipped_for_rock_analysis rover0)
+         (store_of rover0store rover0)
+      )
+
+:tasks (
+   (navigate_abs rover0 waypoint0)
+   (empty-store rover0store rover0)
+   (sample_rock rover0 rover0store waypoint0)
+   (send_rock_data rover0 waypoint0)
+)
+)
+===
+Tarea:18
+
+(:method m-navigate_abs-2
+:precondition
+      (at rover0 waypoint0)
+:tasks (
+   (:inline () ())
+)
+)
+===
+Tarea:22
+
+===
+Tarea:19
+
+(:method m-empty-store-2
+:precondition
+      (not (empty rover0store))
+:tasks (
+   (drop rover0 rover0store)
+)
+)
+===
+Tarea:24
+
+===
+Tarea:20
+
+===
+Tarea:21
+
+(:method m-send_rock_data
+:precondition
+      (and
+         (at_lander general waypoint1)
+         (visible waypoint0 waypoint1)
+      )
+
+:tasks (
+   (navigate_abs rover0 waypoint0)
+   (communicate_rock_data rover0 general waypoint0 waypoint0 waypoint1)
+)
+)
+===
+Tarea:27
+
+(:method m-navigate_abs-2
+:precondition
+      (at rover0 waypoint0)
+:tasks (
+   (:inline () ())
+)
+)
+===
+Tarea:29
+
+===
+Tarea:28
+
+===
+Tarea:2
+
+(:method m-get_image_data
+:precondition
+      (and
+         (equipped_for_imaging rover0)
+         (on_board camera0 rover0)
+         (supports camera0 low_res)
+         (visible_from objective1 waypoint0)
+      )
+
+:tasks (
+   (calibrate_abs rover0 camera0)
+   (navigate_abs rover0 waypoint0)
+   (take_image rover0 waypoint0 objective1 camera0 low_res)
+   (send_image_data rover0 objective1 low_res)
+)
+)
+===
+Tarea:32
+
+(:method m-calibrate_abs
+:precondition
+      (and
+         (calibration_target camera0 objective0)
+         (visible_from objective0 waypoint0)
+      )
+
+:tasks (
+   (navigate_abs rover0 waypoint0)
+   (calibrate rover0 camera0 objective0 waypoint0)
+)
+)
+===
+Tarea:36
+
+(:method m-navigate_abs-2
+:precondition
+      (at rover0 waypoint0)
+:tasks (
+   (:inline () ())
+)
+)
+===
+Tarea:38
+
+===
+Tarea:37
+
+===
+Tarea:33
+
+(:method m-navigate_abs-2
+:precondition
+      (at rover0 waypoint0)
+:tasks (
+   (:inline () ())
+)
+)
+===
+Tarea:41
+
+===
+Tarea:34
+
+===
+Tarea:35
+
+(:method m-send_image_data
+:precondition
+      (and
+         (at_lander general waypoint1)
+         (visible waypoint0 waypoint1)
+      )
+
+:tasks (
+   (navigate_abs rover0 waypoint0)
+   (communicate_image_data rover0 general objective1 low_res waypoint0 waypoint1)
+)
+)
+===
+Tarea:44
+
+(:method m-navigate_abs-2
+:precondition
+      (at rover0 waypoint0)
+:tasks (
+   (:inline () ())
+)
+)
+===
+Tarea:46
+
+===
+Tarea:45
+
+===
+Tarea:3
+
+===
+?rover <- rover0
+?s <- rover0store
+?x <- waypoint0
+?y <- waypoint1
+?l <- general
+?s <- rover0store
+?rover <- rover0
+?x <- waypoint0
+?y <- waypoint1
+?l <- general
+?waypoint <- waypoint0
+?camera <- camera0
+?rover <- rover0
+?waypoint <- waypoint0
+?objective <- objective0
+?x <- waypoint0
+?y <- waypoint1
+?l <- general
+===
+Lista de tareas: 
+[0] <i> :unexpanded (get_soil_data waypoint0)
+[1] <i> :unexpanded (get_rock_data waypoint0)
+[2] <i> :unexpanded (get_image_data objective1 low_res)
+[3] <i> :action (:inline)
+[4] <i> :unexpanded (navigate_abs rover0 waypoint0)
+[5] <i> :unexpanded (empty-store rover0store rover0)
+[6] <i> :unexpanded (sample_soil rover0 rover0store waypoint0)
+[7] <i> :unexpanded (send_soil_data rover0 waypoint0)
+[8] <i> :action (:inline)
+[9] :action (:inline)
+[10] <i> :action (:inline)
+[11] :action (:inline)
+[12] :action (sample_soil rover0 rover0store waypoint0)
+[13] <i> :unexpanded (navigate_abs rover0 waypoint0)
+[14] <i> :unexpanded (communicate_soil_data rover0 general waypoint0 waypoint0 waypoint1)
+[15] <i> :action (:inline)
+[16] :action (:inline)
+[17] :action (communicate_soil_data rover0 general waypoint0 waypoint0 waypoint1)
+[18] <i> :unexpanded (navigate_abs rover0 waypoint0)
+[19] <i> :unexpanded (empty-store rover0store rover0)
+[20] <i> :unexpanded (sample_rock rover0 rover0store waypoint0)
+[21] <i> :unexpanded (send_rock_data rover0 waypoint0)
+[22] <i> :action (:inline)
+[23] :action (:inline)
+[24] <i> :unexpanded (drop rover0 rover0store)
+[25] :action (drop rover0 rover0store)
+[26] :action (sample_rock rover0 rover0store waypoint0)
+[27] <i> :unexpanded (navigate_abs rover0 waypoint0)
+[28] <i> :unexpanded (communicate_rock_data rover0 general waypoint0 waypoint0 waypoint1)
+[29] <i> :action (:inline)
+[30] :action (:inline)
+[31] :action (communicate_rock_data rover0 general waypoint0 waypoint0 waypoint1)
+[32] <i> :unexpanded (calibrate_abs rover0 camera0)
+[33] <i> :unexpanded (navigate_abs rover0 waypoint0)
+[34] <i> :unexpanded (take_image rover0 waypoint0 objective1 camera0 low_res)
+[35] <i> :unexpanded (send_image_data rover0 objective1 low_res)
+[36] <i> :unexpanded (navigate_abs rover0 waypoint0)
+[37] <i> :unexpanded (calibrate rover0 camera0 objective0 waypoint0)
+[38] <i> :action (:inline)
+[39] :action (:inline)
+[40] :action (calibrate rover0 camera0 objective0 waypoint0)
+[41] <i> :action (:inline)
+[42] :action (:inline)
+[43] :action (take_image rover0 waypoint0 objective1 camera0 low_res)
+[44] <i> :unexpanded (navigate_abs rover0 waypoint0)
+[45] <i> :unexpanded (communicate_image_data rover0 general objective1 low_res waypoint0 waypoint1)
+[46] <i> :action (:inline)
+[47] :action (:inline)
+[48] :action (communicate_image_data rover0 general objective1 low_res waypoint0 waypoint1)
+[49] :action (:inline)
+###
+:action (sample_soil rover0 rover0store waypoint0)
+:action (communicate_soil_data rover0 general waypoint0 waypoint0 waypoint1)
+:action (drop rover0 rover0store)
+:action (sample_rock rover0 rover0store waypoint0)
+:action (communicate_rock_data rover0 general waypoint0 waypoint0 waypoint1)
+:action (calibrate rover0 camera0 objective0 waypoint0)
+:action (take_image rover0 waypoint0 objective1 camera0 low_res)
+:action (communicate_image_data rover0 general objective1 low_res waypoint0 waypoint1)

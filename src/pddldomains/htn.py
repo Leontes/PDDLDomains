@@ -483,12 +483,25 @@ class Decomposer(Simulator):
         leaves: dict[int, list[int]] = {}
 
         def actions_of(identifier: int) -> list[int]:
-            """Las posiciones de las acciones que salen de una tarea."""
+            """Las posiciones de las acciones que salen de una tarea (sin recursión: hay
+            descomposiciones de miles de niveles)."""
             if identifier in position:
                 return [position[identifier]]
-            if identifier not in leaves:
-                children = decompositions[identifier].subtasks
-                leaves[identifier] = sorted(p for c in children for p in actions_of(c))
+            pending = [identifier]
+            while pending:
+                current = pending[-1]
+                children = [c for c in decompositions[current].subtasks if c not in position]
+                missing = [c for c in children if c not in leaves]
+                if missing:
+                    pending.extend(missing)
+                    continue
+                pending.pop()
+                if current not in leaves:
+                    leaves[current] = sorted(
+                        p
+                        for child in decompositions[current].subtasks
+                        for p in ([position[child]] if child in position else leaves[child])
+                    )
             return leaves[identifier]
 
         for d in plan.decompositions:

@@ -16,6 +16,10 @@ Subcomandos:
 * ``generate GENERADOR``: genera problemas aleatorios (``generate --list`` los enumera).
 * ``trace DOMINIO PROBLEMA PLAN``: la traza de un plan (sus estados) en JSON, degradada si se
   pide.
+* ``tools``: las herramientas externas que hay y cómo conseguir las demás.
+* ``translate --to hpdl OBJETIVO...``: traduce colecciones jerárquicas (o ficheros) a HPDL;
+  ``translate plan --from siadex SALIDA``, un plan de SIADEX al formato de las IPC.
+* ``siadex``: resuelve problemas HDDL con SIADEX (traducidos a HPDL) y valida sus planes.
 
 Los textos salen en inglés o en español (``--lang``, ver :mod:`pddldomains.i18n`).
 
@@ -27,6 +31,7 @@ import argparse
 import json
 import os
 import sys
+import tempfile
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -59,7 +64,7 @@ from pddldomains.features import LEVELS, TAGS, level_reasons, parse_level
 from pddldomains.i18n import ENV_VAR, LANGUAGES, _, localized
 from pddldomains.index import INDEX_FILES, render_index
 from pddldomains.lint import Finding, lint_domain, lint_problem, summarize
-from pddldomains.pddl import Domain
+from pddldomains.pddl import Domain, read_text
 from pddldomains.sources import SourceError
 from pddldomains.traces import MAX_ATOMS, NOISE_MODELS, UNIVERSES
 
@@ -312,11 +317,93 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help=_("enumera las definiciones de datasets/"),
     )
+    dataset.add_argument(
+        "--to",
+        choices=["hpdl"],
+        help=_("con --export, traduce los dominios y los problemas (HDDL → HPDL)"),
+    )
+    add_hpdl_options(dataset)
+
+    translate = commands.add_parser(
+        "translate",
+        help=_("traduce HDDL a HPDL, o un plan de SIADEX al formato de la IPC"),
+        description=_(
+            "Con --to hpdl, traduce colecciones jerárquicas del catálogo (cada una a "
+            "DIR/<colección>/) o un DOMINIO con sus PROBLEMAS (a DIR/), con el mapa de la "
+            "traducción en traduccion.json. Con 'plan --from siadex SALIDA --map MAPA', convierte "
+            "la salida de SIADEX (con -t) en un plan jerárquico de la IPC sobre el HDDL original. "
+            "Ver docs/es/htn.md."
+        ),
+    )
+    translate.add_argument(
+        "targets",
+        nargs="+",
+        metavar=_("OBJETIVO"),
+        help=_("colecciones, DOMINIO PROBLEMA..., o 'plan' SALIDA"),
+    )
+    translate.add_argument("--to", choices=["hpdl"], help=_("el lenguaje de destino"))
+    translate.add_argument(
+        "--from", dest="source", choices=["siadex"], help=_("con 'plan', de dónde viene")
+    )
+    translate.add_argument(
+        "--map", type=Path, metavar="JSON", help=_("con 'plan', el mapa de la traducción")
+    )
+    translate.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        help=_("directorio de salida (con 'plan', el fichero; por defecto, stdout)"),
+    )
+    add_hpdl_options(translate)
+
+    siadex = commands.add_parser(
+        "siadex",
+        help=_("resuelve problemas HDDL con SIADEX y valida sus planes"),
+        description=_(
+            "Traduce cada problema a HPDL (con caché en .cache/hpdl/), lo resuelve con SIADEX "
+            "(scripts/build_siadex.sh), convierte el plan al formato de la IPC y lo valida "
+            "contra el HDDL original. Escribe una línea por problema: el problema, el resultado "
+            "(plan, no-plan, memory, time, parse-error o error), las acciones y la validación."
+        ),
+    )
+    siadex.add_argument(
+        "targets",
+        nargs="*",
+        metavar=_("OBJETIVO"),
+        help=_("colecciones o datasets (todos sus problemas)"),
+    )
+    siadex.add_argument(
+        "--task",
+        action="append",
+        default=[],
+        help=_("<colección>/<problema> del catálogo; repetible"),
+    )
+    siadex.add_argument(
+        "--time", type=float, default=60, metavar="S", help=_("segundos por problema (60)")
+    )
+    siadex.add_argument(
+        "--memory", type=int, default=2048, metavar="MB", help=_("memoria por problema (2048)")
+    )
+    siadex.add_argument(
+        "--depth-limit",
+        type=int,
+        default=2000,
+        metavar="N",
+        help=_("límite de profundidad de SIADEX (2000; 0, sin límite)"),
+    )
+    siadex.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        metavar="DIR",
+        help=_("guarda la salida de SIADEX y el plan en DIR/<colección>/"),
+    )
+    add_hpdl_options(siadex)
 
     commands.add_parser(
         "tools",
         help=_(
-            "las herramientas externas (VAL, pandaPIparser, generadores): si están y cómo "
+            "las herramientas externas (VAL, pandaPIparser, SIADEX, generadores): si están y cómo "
             "conseguirlas"
         ),
     )
@@ -740,7 +827,24 @@ def cmd_dataset(args: argparse.Namespace) -> int:
     else:
         dataset = build_dataset({"select": [selection]}, catalog, name="selection")
     if args.export:
-        written = export(dataset, args.export, link=args.link, force=args.force)
+        skipped: list[str] = []
+        catalog_ver = None
+        if args.to == "hpdl":
+            from pddldomains.hpdl import catalog_version
+
+            catalog_ver = catalog_version(catalog.root)
+        written = export(
+            dataset,
+            args.export,
+            link=args.link,
+            force=args.force,
+            to=args.to,
+            options=_hpdl_options(args) if args.to else None,
+            catalog=catalog_ver,
+            skipped=skipped,
+        )
+        for reason in skipped:
+            print(_("aviso: no se exporta {reason}", reason=reason), file=sys.stderr)
         message = _(
             "{problems} problemas en {groups} grupos: {files} ficheros en {path}",
             problems=len(dataset),
@@ -783,6 +887,220 @@ def _restrict(dataset: Dataset, selection: dict[str, Any], catalog: Catalog) -> 
     }
     entries = [e for e in dataset.entries if (e.task.collection, e.task.name) in allowed]
     return Dataset(dataset.name, dataset.description, entries)
+
+
+# --- translate ---------------------------------------------------------------------------
+
+
+def add_hpdl_options(parser: argparse.ArgumentParser) -> None:
+    """Las opciones de la traducción a HPDL."""
+    from pddldomains.hpdl import NON_SP, PARALLEL
+
+    parser.add_argument(
+        "--parallel",
+        choices=PARALLEL,
+        default="brackets",
+        help=_(
+            "HPDL: cómo escribir lo que no tiene orden: [ ] (brackets, por defecto; SIADEX no "
+            "vuelve atrás sobre el orden) o < > (angles; prueba todos los órdenes)"
+        ),
+    )
+    parser.add_argument(
+        "--non-sp",
+        choices=NON_SP,
+        default="error",
+        help=_(
+            "HPDL: con una red que no es serie-paralelo, error (por defecto) o linearize (una "
+            "secuencia compatible, con un aviso)"
+        ),
+    )
+
+
+def _hpdl_options(args: argparse.Namespace) -> Any:
+    from pddldomains.hpdl import HPDLOptions
+
+    return HPDLOptions(parallel=args.parallel, non_sp=args.non_sp)
+
+
+def cmd_translate(args: argparse.Namespace) -> int:
+    from pddldomains.hpdl import (
+        CollectionTranslation,
+        TranslationError,
+        catalog_version,
+        translate_domain,
+        translate_files,
+        translate_tasks,
+        write_translation,
+    )
+
+    if args.targets[0] == "plan" and (args.source or not Path("plan").exists()):
+        return _translate_plan(args)
+    if args.source or args.map:
+        raise CatalogError(_("--from y --map son para 'translate plan'"))
+    if args.to is None:
+        raise CatalogError(_("falta el lenguaje de destino (--to hpdl)"))
+    if args.output is None:
+        raise CatalogError(_("falta el directorio de salida (-o DIR)"))
+    options = _hpdl_options(args)
+    jobs: list[tuple[str, Path, Any]] = []
+    if all(Path(target).is_file() for target in args.targets):
+        domain, *problems = (Path(target) for target in args.targets)
+        names = [problem.stem for problem in problems]
+        if len(set(names)) < len(names):
+            raise CatalogError(_("dos problemas con el mismo nombre de fichero"))
+        if domain.stem in names:
+            raise CatalogError(_("un problema no puede llamarse como el dominio"))
+        domain_text = read_text(domain)
+        items = [(p.stem, domain.name, domain_text, read_text(p)) for p in problems]
+
+        def translate_given() -> Any:
+            if items:
+                return translate_files(items, options)
+            text, mapping = translate_domain(domain_text, options)
+            return CollectionTranslation({f"{domain.stem}.hpdl": text}, mapping)
+
+        jobs.append((str(domain), args.output, translate_given))
+    else:
+        catalog = _catalog(args)
+        version = catalog_version(catalog.root)
+        for target in args.targets:
+            collection = catalog.find(target)
+            if not collection.tasks:
+                raise CatalogError(_("{target}: no tiene problemas", target=collection.id))
+
+            def job(collection: Collection = collection) -> Any:
+                return translate_tasks(
+                    collection.tasks, options, collection=collection.id, catalog=version
+                )
+
+            jobs.append((collection.id, args.output / collection.id, job))
+    failures = 0
+    for name, directory, translate in jobs:
+        try:
+            translation = translate()
+        except TranslationError as error:
+            print(f"error: {name}: {error}", file=sys.stderr)
+            failures += 1
+            continue
+        written = write_translation(translation, directory)
+        print(
+            _("{name}: {files} ficheros en {path}", name=name, files=len(written), path=directory)
+        )
+        for warning in translation.mapping.warnings:
+            print("  " + _("aviso: {message}", message=warning), file=sys.stderr)
+    return EXIT_INVALID_INPUT if failures else 0
+
+
+def _translate_plan(args: argparse.Namespace) -> int:
+    from pddldomains.hpdl import TranslationError, TranslationMap
+    from pddldomains.siadex import SiadexOutputError, siadex_plan_text
+
+    if len(args.targets) != 2:
+        raise CatalogError(_("se esperaba 'plan SALIDA' (la salida de SIADEX con -t)"))
+    if args.source != "siadex":
+        raise CatalogError(_("falta de dónde viene el plan (--from siadex)"))
+    if args.to is not None:
+        raise CatalogError(_("--to es para traducir dominios y problemas"))
+    mapping = None
+    try:
+        if args.map:
+            mapping = TranslationMap.from_json(json.loads(args.map.read_text(encoding="utf-8")))
+        text = siadex_plan_text(Path(args.targets[1]).read_text(encoding="utf-8"), mapping)
+    except (OSError, json.JSONDecodeError, TranslationError, SiadexOutputError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return EXIT_INVALID_INPUT
+    if args.output:
+        args.output.write_text(text, encoding="utf-8")
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
+def _cached_translation(collection: Collection, options: Any) -> Path:
+    """El directorio con la traducción a HPDL de una colección entera, en ``.cache/hpdl/``. La
+    clave es el contenido de sus ficheros, las opciones y el código del traductor."""
+    import hashlib
+
+    from pddldomains import hpdl
+
+    digest = hashlib.sha256()
+    digest.update(Path(hpdl.__file__).read_bytes())
+    digest.update(f"{options.parallel} {options.non_sp}".encode())
+    for task in collection.tasks:
+        for path in (task.domain, task.problem):
+            digest.update(path.name.encode() + b"\0" + path.read_bytes() + b"\0")
+    directory = ROOT / ".cache" / "hpdl" / digest.hexdigest()[:16] / collection.id
+    if not (directory / hpdl.MAP_FILE).exists():
+        translation = hpdl.translate_tasks(collection.tasks, options, collection=collection.id)
+        hpdl.write_translation(translation, directory)
+    return directory
+
+
+def cmd_siadex(args: argparse.Namespace) -> int:
+    from pddldomains.hpdl import MAP_FILE, TranslationError, TranslationMap
+    from pddldomains.siadex import SiadexOutputError, find_siadex, run_siadex, siadex_plan
+    from pddldomains.val import validate
+
+    if find_siadex() is None:
+        raise CatalogError(_("SIADEX no está instalado (scripts/build_siadex.sh)"))
+    catalog = _catalog(args)
+    tasks = [catalog.find_task(task) for task in args.task]
+    for target in args.targets:
+        try:
+            tasks.extend(catalog.find(target).tasks)
+        except CatalogError:
+            tasks.extend(build_dataset(load_definition(find_definition(target)), catalog))
+    if not tasks:
+        raise CatalogError(_("no hay problemas (dé colecciones, datasets o --task)"))
+    options = _hpdl_options(args)
+    translations: dict[str, Path | str] = {}
+    failures = 0
+    verdicts = {"valid": _("válido"), "invalid": _("NO VÁLIDO"), "error": "ERROR"}
+    with tempfile.TemporaryDirectory(prefix="pddldomains-siadex-") as temporary:
+        for task in tasks:
+            if task.collection not in translations:
+                try:
+                    translations[task.collection] = _cached_translation(
+                        catalog.find(task.collection), options
+                    )
+                except TranslationError as error:
+                    translations[task.collection] = str(error)
+            directory = translations[task.collection]
+            if isinstance(directory, str):
+                print(f"{task.id}\ttranslation-error\t-\t-\t{directory}")
+                failures += 1
+                continue
+            mapping = TranslationMap.from_json(
+                json.loads((directory / MAP_FILE).read_text(encoding="utf-8"))
+            )
+            domain = directory / task.domain.with_suffix(".hpdl").name
+            run = run_siadex(
+                domain,
+                directory / f"{task.name}.hpdl",
+                time=args.time,
+                memory_mb=args.memory,
+                depth_limit=args.depth_limit or None,
+            )
+            out = Path(temporary) if args.output is None else args.output / task.collection
+            out.mkdir(parents=True, exist_ok=True)
+            (out / f"{task.name}.siadex.txt").write_text(run.output, encoding="utf-8")
+            actions = verdict = "-"
+            if run.outcome == "plan":
+                try:
+                    htn_plan = siadex_plan(run.output, mapping)
+                except SiadexOutputError as error:
+                    print(f"{task.id}\tconversion-error\t-\t-\t{error}")
+                    failures += 1
+                    continue
+                plan = out / f"{task.name}.plan.txt"
+                plan.write_text(htn_plan.text(), encoding="utf-8")
+                actions = str(len(htn_plan.actions))
+                result = validate(task.domain, task.problem, plan)
+                tool = "" if result.tool in (None, "VAL") else f" [{result.tool}]"
+                verdict = verdicts[result.verdict] + tool
+                failures += not result.valid
+            print(f"{task.id}\t{run.outcome}\t{actions}\t{verdict}", flush=True)
+    return EXIT_FINDINGS if failures else 0
 
 
 def cmd_index(args: argparse.Namespace) -> int:
@@ -1144,6 +1462,7 @@ def cmd_tools(args: argparse.Namespace) -> int:
     """``tools``: las herramientas externas que hay en esta instalación y cómo conseguir las
     que faltan. Sale con 0 si están todas y con 1 si falta alguna."""
     from pddldomains.generators import GENERATORS
+    from pddldomains.siadex import find_siadex
     from pddldomains.val import find_tool
 
     def where(path: Path) -> str:
@@ -1159,6 +1478,15 @@ def cmd_tools(args: argparse.Namespace) -> int:
         path = find_tool(name)
         missing += path is None
         rows.append((name, where(path) if path else _("falta: {script}", script=script), purpose))
+    # SIADEX es opcional (solo para probar las traducciones a HPDL): no cuenta como falta.
+    siadex = find_siadex()
+    rows.append(
+        (
+            "SIADEX",
+            where(siadex) if siadex else _("falta: {script}", script="scripts/build_siadex.sh"),
+            _("planificador HPDL; necesita Docker"),
+        )
+    )
     width = max(len(row[1]) for row in rows)
     for name, state, purpose in rows:
         print(f"{name:<15}{state:<{width + 2}}{purpose}")
@@ -1198,6 +1526,8 @@ _COMMANDS = {
     "sources": cmd_sources,
     "trace": cmd_trace,
     "tools": cmd_tools,
+    "translate": cmd_translate,
+    "siadex": cmd_siadex,
 }
 
 
@@ -1219,7 +1549,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     if chosen in LANGUAGES:
         os.environ[ENV_VAR] = chosen
     parser = build_parser()
-    args = parser.parse_args(arguments)
+    # translate admite objetivos después de las opciones ('plan --from siadex SALIDA'), que
+    # argparse no junta con los de antes.
+    args, extra = parser.parse_known_args(arguments)
+    if extra and args.command == "translate" and not any(e.startswith("-") for e in extra):
+        args.targets.extend(extra)
+    elif extra:
+        args = parser.parse_args(arguments)  # el error de argparse
     if args.command == "generate":
         from pddldomains.generators.cli import cmd_generate
 

@@ -1,0 +1,119 @@
+{
+  "format": 1,
+  "from": "hddl",
+  "to": "hpdl",
+  "source": {
+    "collection": "ipc-2020-htn-total-order/transport",
+    "catalog": null
+  },
+  "options": {
+    "parallel": "brackets",
+    "non_sp": "error"
+  },
+  "renamed": {
+    "type": {},
+    "constant": {},
+    "object": {},
+    "predicate": {},
+    "function": {},
+    "task": {},
+    "action": {},
+    "method": {}
+  },
+  "auxiliary": {
+    "predicates": [
+      "hddl_type_capacity_number",
+      "hddl_type_location",
+      "hddl_type_vehicle"
+    ],
+    "tasks": [],
+    "types": {
+      "capacity_number": "hddl_type_capacity_number",
+      "location": "hddl_type_location",
+      "vehicle": "hddl_type_vehicle"
+    }
+  },
+  "problems": {
+    "p01": {
+      "goal_check": false,
+      "root_task": null
+    },
+    "p02": {
+      "goal_check": false,
+      "root_task": null
+    },
+    "p03": {
+      "goal_check": false,
+      "root_task": null
+    },
+    "p04": {
+      "goal_check": false,
+      "root_task": null
+    },
+    "p05": {
+      "goal_check": false,
+      "root_task": null
+    },
+    "p06": {
+      "goal_check": false,
+      "root_task": null
+    },
+    "p07": {
+      "goal_check": false,
+      "root_task": null
+    },
+    "p08": {
+      "goal_check": false,
+      "root_task": null
+    },
+    "p09": {
+      "goal_check": false,
+      "root_task": null
+    },
+    "p10": {
+      "goal_check": false,
+      "root_task": null
+    },
+    "p11": {
+      "goal_check": false,
+      "root_task": null
+    },
+    "p12": {
+      "goal_check": false,
+      "root_task": null
+    },
+    "p13": {
+      "goal_check": false,
+      "root_task": null
+    },
+    "p14": {
+      "goal_check": false,
+      "root_task": null
+    },
+    "p15": {
+      "goal_check": false,
+      "root_task": null
+    },
+    "p16": {
+      "goal_check": false,
+      "root_task": null
+    },
+    "p17": {
+      "goal_check": false,
+      "root_task": null
+    },
+    "p18": {
+      "goal_check": false,
+      "root_task": null
+    },
+    "p19": {
+      "goal_check": false,
+      "root_task": null
+    },
+    "p20": {
+      "goal_check": false,
+      "root_task": null
+    }
+  },
+  "warnings": []
+}

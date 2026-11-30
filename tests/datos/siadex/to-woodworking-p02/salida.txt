@@ -1,0 +1,101 @@
+
+Root:0-1-
+===
+Tarea:0
+
+(:method hddl_root_p02
+:precondition
+      (and
+         (hddl_type_part p2)
+         (hddl_type_acolour red)
+         (hddl_type_machine spray_varnisher0)
+      )
+
+:tasks (
+   (grindNplane p2 verysmooth natural varnished smooth natural untreated)
+   (grindNplane p0 smooth red varnished smooth natural untreated)
+   (do_colour p2 red spray_varnisher0 untreated)
+)
+)
+===
+Tarea:2
+
+(:method method7
+:precondition
+      (and
+         (= smooth smooth)
+         (= natural natural)
+         (= untreated untreated)
+      )
+
+:tasks (
+   (do_plane p2 verysmooth natural varnished smooth untreated natural)
+)
+)
+===
+Tarea:5
+
+===
+Tarea:3
+
+(:method method7
+:precondition
+      (and
+         (= smooth smooth)
+         (= natural natural)
+         (= untreated untreated)
+      )
+
+:tasks (
+   (do_plane p0 smooth red varnished smooth untreated natural)
+)
+)
+===
+Tarea:7
+
+===
+Tarea:4
+
+(:method method1
+:precondition
+      (and
+         (hddl_type_spray_varnisher spray_varnisher0)
+         (hddl_type_surface smooth)
+         (= untreated untreated)
+         (hddl_type_spray_varnisher spray_varnisher0)
+      )
+
+:tasks (
+   (do_spray_varnish p2 spray_varnisher0 red smooth untreated untreated varnished natural)
+)
+)
+===
+Tarea:9
+
+===
+Tarea:1
+
+===
+?planstep_4_argument_2_f_colour_do_colour_variable2 <- spray_varnisher0
+?planstep_4_argument_1_f_colour_do_colour_variable1 <- red
+?planstep_4_argument_0_f_colour_part <- p2
+?do_spray_varnish_instance_2_argument_3 <- smooth
+?do_spray_varnish_instance_2_argument_1 <- spray_varnisher0
+===
+Lista de tareas: 
+[0] <i> :unexpanded (hddl_root_p02 p0 red p2)
+[1] <i> :action (:inline)
+[2] <i> :unexpanded (grindNplane p2 verysmooth natural varnished smooth natural untreated)
+[3] <i> :unexpanded (grindNplane p0 smooth red varnished smooth natural untreated)
+[4] <i> :unexpanded (do_colour p2 red spray_varnisher0 untreated)
+[5] <i> :unexpanded (do_plane p2 verysmooth natural varnished smooth untreated natural)
+[6] :action (do_plane p2 verysmooth natural varnished smooth untreated natural)
+[7] <i> :unexpanded (do_plane p0 smooth red varnished smooth untreated natural)
+[8] :action (do_plane p0 smooth red varnished smooth untreated natural)
+[9] <i> :unexpanded (do_spray_varnish p2 spray_varnisher0 red smooth untreated untreated varnished natural)
+[10] :action (do_spray_varnish p2 spray_varnisher0 red smooth untreated untreated varnished natural)
+[11] :action (:inline)
+###
+:action (do_plane p2 verysmooth natural varnished smooth untreated natural)
+:action (do_plane p0 smooth red varnished smooth untreated natural)
+:action (do_spray_varnish p2 spray_varnisher0 red smooth untreated untreated varnished natural)

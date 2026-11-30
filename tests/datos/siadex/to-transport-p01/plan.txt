@@ -1,0 +1,21 @@
+==>
+0 drive truck_0 city_loc_2 city_loc_1
+1 pick_up truck_0 city_loc_1 package_0 capacity_0 capacity_1
+2 drive truck_0 city_loc_1 city_loc_0
+3 drop truck_0 city_loc_0 package_0 capacity_0 capacity_1
+4 drive truck_0 city_loc_0 city_loc_1
+5 pick_up truck_0 city_loc_1 package_1 capacity_0 capacity_1
+6 drive truck_0 city_loc_1 city_loc_2
+7 drop truck_0 city_loc_2 package_1 capacity_0 capacity_1
+root 8 13
+8 deliver package_0 city_loc_0 -> m_deliver_ordering_0 9 10 11 12
+9 get_to truck_0 city_loc_1 -> m_drive_to_ordering_0 0
+10 load truck_0 city_loc_1 package_0 -> m_load_ordering_0 1
+11 get_to truck_0 city_loc_0 -> m_drive_to_ordering_0 2
+12 unload truck_0 city_loc_0 package_0 -> m_unload_ordering_0 3
+13 deliver package_1 city_loc_2 -> m_deliver_ordering_0 14 15 16 17
+14 get_to truck_0 city_loc_1 -> m_drive_to_ordering_0 4
+15 load truck_0 city_loc_1 package_1 -> m_load_ordering_0 5
+16 get_to truck_0 city_loc_2 -> m_drive_to_ordering_0 6
+17 unload truck_0 city_loc_2 package_1 -> m_unload_ordering_0 7
+<==

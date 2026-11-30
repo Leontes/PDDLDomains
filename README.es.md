@@ -31,6 +31,9 @@ al azar y obtener las trazas de los planes.
 - **Trazas**: los estados por los que pasa un plan, en JSON, con valores cierto, falso o
   desconocido y fluentes numéricos, degradables de forma reproducible (huecos, estados que
   faltan y ruido) y con su procedencia.
+- **HPDL**: traduce las colecciones jerárquicas a HPDL, el lenguaje del planificador
+  SIADEX, y los planes de SIADEX al formato de las IPC sobre el HDDL original, para
+  validarlos.
 
 ## Instalación
 
@@ -43,6 +46,7 @@ funcionan solo con Python. Las herramientas externas se compilan en `tools/`:
 | VAL | validar planes PDDL y comprobar su sintaxis | `scripts/build_val.sh` | git, cmake, g++ |
 | pandaPIparser | validar planes jerárquicos (HTN), como en las IPC | `scripts/build_panda.sh` | git, make, g++, flex, bison, gengetopt |
 | generadores externos | pddl-generators, IPC 2023 y los de las IPC de HTN que no están portados | `scripts/build_generators.sh` | git, make, gcc, g++, cmake, python3 y un JDK (para Transport HTN) |
+| SIADEX (opcional) | resolver las colecciones HDDL traducidas a HPDL ([HPDL y SIADEX](docs/es/htn.md#hpdl-y-siadex)) | `scripts/build_siadex.sh` | git y Docker |
 
 ```bash
 python3 -m venv .venv
@@ -66,8 +70,8 @@ sudo apt install git make cmake gcc g++ python3 flex bison gengetopt default-jdk
 ```
 
 `pddldomains tools` sale con código 1 si falta alguna herramienta, así que sirve para
-comprobar una instalación en un script. Sin pandaPIparser, los planes jerárquicos se validan
-con el verificador interno.
+comprobar una instalación en un script (SIADEX, que es opcional, no cuenta). Sin
+pandaPIparser, los planes jerárquicos se validan con el verificador interno.
 
 `tools/` (VAL, generadores y clones de los repositorios de origen), `salidas/` y `.cache/`
 no están en git.
@@ -113,6 +117,7 @@ pddldomains generate htn-sharpsat -n 5 -p variables=4..8   # un generador de la 
 
 pddldomains list --type hierarchical             # las colecciones HTN (HDDL)
 pddldomains dataset htn-smoke-test               # el problema HTN más pequeño de cada una
+pddldomains translate --to hpdl ipc-2020-htn-total-order/transport -o salidas/hpdl   # para SIADEX
 
 pddldomains trace --task rubiks-cube/p05 -o traza.json      # estados del plan de referencia
 pddldomains trace dominio.pddl p01.pddl p01.plan --missing 30 --noise 5 --seed 7
@@ -146,7 +151,7 @@ rutas apuntan al catálogo de este repositorio (o al de `$PDDL_DOMINIOS`).
 | `dominios/INDICE.md`, `dominios/INDEX.md` | índice generado, en español y en inglés |
 | `datasets/*.toml` | definiciones de datasets |
 | `src/pddldomains/` | el paquete y la CLI |
-| `scripts/` | compilación de VAL y de los generadores externos |
+| `scripts/` | compilación de las herramientas externas (VAL, pandaPIparser, SIADEX y los generadores) |
 | `docs/es/`, `docs/en/` | documentación, en español y en inglés |
 | `tests/` | tests (`pytest`) |
 
@@ -162,7 +167,8 @@ rutas apuntan al catálogo de este repositorio (o al de `$PDDL_DOMINIOS`).
   problemas tienen solución.
 - [Trazas](docs/es/trazas.md): el formato de las trazas, la degradación y el simulador.
 - [HTN](docs/es/htn.md): las colecciones jerárquicas, cómo las tratan las herramientas, la
-  validación de sus planes (y cómo instalar pandaPIparser) y la generación de problemas.
+  validación de sus planes (y cómo instalar pandaPIparser), la generación de problemas y la
+  traducción a HPDL para SIADEX.
 
 ## Desarrollo
 
