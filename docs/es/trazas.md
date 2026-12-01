@@ -29,7 +29,7 @@ Los dos primeros pasos de un plan de blocks, con un 20 % de huecos (resumida):
 {
   "format": "pddldomains-trace",
   "version": 1,
-  "generator": "pddldomains 1.1.0",
+  "generator": "pddldomains 1.2.0",
   "collection": "ipc-2000/blocks-strips-untyped",
   "domain": {"name": "blocks", "file": "ipc-2000/blocks-strips-untyped/domain.pddl", "sha256": "7c9c…"},
   "problem": {"name": "blocks-4-0", "file": "ipc-2000/blocks-strips-untyped/p01.pddl", "id": "p01", "sha256": "9d48…"},
