@@ -12,7 +12,7 @@ Uso desde Python (por ejemplo, para parametrizar los tests de un planificador)::
     tasks = list(select(types=["temporal"], per_collection=2))
 """
 
-__version__ = "1.1.0"
+__version__ = "1.3.0"
 
 from pddldomains.catalog import Catalog, Collection, Task  # noqa: E402
 from pddldomains.datasets import Dataset, load_dataset, select  # noqa: E402
