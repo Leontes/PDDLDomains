@@ -7,6 +7,7 @@ Los números de los apartados son los criterios de aceptación de la traducción
 import json
 import re
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -305,17 +306,14 @@ def whole_catalog(catalog: Catalog) -> dict[str, object]:
     return results
 
 
-def test_every_classical_collection_translates(
-    catalog: Catalog, whole_catalog: dict[str, object]
-) -> None:
-    translated = {k: v for k, v in whole_catalog.items() if not isinstance(v, TranslationError)}
+def test_every_collection_translates(catalog: Catalog, whole_catalog: dict[str, object]) -> None:
+    """Las 38 colecciones de HDDL clásico y las 2 de HDDL 2.1 (temporales, fase 3)."""
     failed = {k: v for k, v in whole_catalog.items() if isinstance(v, TranslationError)}
-    assert len(translated) == 38
-    for identifier, result in translated.items():
+    assert not failed
+    assert len(whole_catalog) == 40
+    for identifier, result in whole_catalog.items():
         names = {t.name for t in catalog.find(identifier).tasks}
         assert {f"{name}.hpdl" for name in names} <= set(result.files)  # type: ignore[attr-defined]
-    # Lo que no se traduce son las colecciones de HDDL 2.1 (temporales), con el error de T12.
-    assert failed and all("HDDL 2.1" in str(error) for error in failed.values())
 
 
 def test_translation_is_deterministic(catalog: Catalog) -> None:
@@ -428,8 +426,18 @@ def test_dataset_export_to_hpdl(tmp_path: Path) -> None:
 
 
 def test_dataset_export_skips_what_does_not_translate(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    import pddldomains.hpdl as hpdl
+
+    original = hpdl.translate_tasks
+
+    def failing(tasks: Any, *args: Any, **kwargs: Any) -> Any:
+        if tasks[0].collection.startswith("hddl-2.1/"):
+            raise TranslationError("no")
+        return original(tasks, *args, **kwargs)
+
+    monkeypatch.setattr(hpdl, "translate_tasks", failing)
     code = main(
         [
             "dataset",

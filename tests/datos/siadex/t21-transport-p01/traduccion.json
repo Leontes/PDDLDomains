@@ -1,0 +1,42 @@
+{
+  "format": 1,
+  "from": "hddl",
+  "to": "hpdl",
+  "source": {
+    "collection": "hddl-2.1/transport",
+    "catalog": "v1.1-htn-3-g8777ad1-dirty"
+  },
+  "options": {
+    "parallel": "brackets",
+    "non_sp": "error"
+  },
+  "renamed": {
+    "type": {},
+    "constant": {},
+    "object": {},
+    "predicate": {},
+    "function": {},
+    "task": {},
+    "action": {},
+    "method": {}
+  },
+  "auxiliary": {
+    "predicates": [
+      "hddl_type_location",
+      "hddl_type_vehicle"
+    ],
+    "tasks": [],
+    "types": {
+      "location": "hddl_type_location",
+      "vehicle": "hddl_type_vehicle"
+    }
+  },
+  "problems": {
+    "p01": {
+      "goal_check": false,
+      "root_task": null
+    }
+  },
+  "time_scale": 1,
+  "warnings": []
+}

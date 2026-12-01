@@ -1,0 +1,8 @@
+0.000: (drive truck-0 city-loc-2 city-loc-1) [50.000]
+50.010: (pick-up truck-0 city-loc-1 package-0) [1.000]
+51.020: (drive truck-0 city-loc-1 city-loc-0) [22.000]
+73.030: (drop truck-0 city-loc-0 package-0) [1.000]
+74.040: (drive truck-0 city-loc-0 city-loc-1) [22.000]
+96.050: (pick-up truck-0 city-loc-1 package-1) [1.000]
+97.060: (drive truck-0 city-loc-1 city-loc-2) [50.000]
+147.070: (drop truck-0 city-loc-2 package-1) [1.000]

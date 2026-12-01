@@ -43,8 +43,9 @@ pddldomains translate --to hpdl ipc-2020-htn-total-order/transport -o salidas/hp
 - En ultralight-cockpit se usa `UL_domain-type-fix.hddl`, que los organizadores recomiendan
   en lugar del de la competición, y faltan los cinco problemas sin solución.
 - Las dos colecciones de HDDL 2.1 son ejemplos de una propuesta de lenguaje con tiempo y
-  números, con acciones durativas. Las herramientas de este repositorio las leen, clasifican
-  y revisan, pero no las simulan, validan ni generan.
+  números, con acciones durativas. Las herramientas de este repositorio las leen, clasifican,
+  revisan y traducen a HPDL, pero no las simulan, validan (salvo los planes de SIADEX, ver
+  [Tiempo](#tiempo-hddl-21)) ni generan.
 
 ### Ficheros
 
@@ -270,8 +271,8 @@ pddldomains siadex --task ipc-2020-htn-total-order/transport/p01           # tod
 Cada colección se escribe en `DIR/<colección>/`: `domain.hpdl` (uno por colección, o
 `domain-pNN.hpdl` si el HDDL tiene uno por problema), un `pNN.hpdl` por problema y el mapa,
 `traduccion.json`. Los nombres y su grafía son los del HDDL, y la misma entrada da siempre los
-mismos bytes. Las dos colecciones de HDDL 2.1 (temporales) todavía no se traducen: `dataset
---to hpdl` las salta con un aviso.
+mismos bytes. Las dos colecciones de HDDL 2.1, temporales, también se traducen (ver
+[Tiempo](#tiempo-hddl-21)).
 
 ### Las reglas
 
@@ -288,7 +289,7 @@ mismos bytes. Las dos colecciones de HDDL 2.1 (temporales) todavía no se traduc
 | T9. Red inicial | Va en `:tasks-goal`. Si tiene variables (`:htn :parameters`), pasa a ser la red del único método de una tarea auxiliar, `hddl_root_<problema>`, que recibe los objetos que usa la red y liga las variables en su precondición; el problema llama a esa tarea. SIADEX no propaga la ligadura de una variable de la red objetivo (abajo). |
 | T10. Objetivo | Un `:goal` que no está vacío se comprueba con una inline al final de la red objetivo, que no sale en el plan. |
 | T11. Objetos y estado inicial | Se copian, con los hechos de tipo de T3. Los de los objetos de la red inicial van al final: SIADEX prueba las ligaduras en el orden de `:init`, y así no empieza por el destino de una tarea recursiva por la izquierda, que puede llevarle a una recursión sin fin. |
-| T12. Errores | Las acciones durativas y los métodos de HDDL 2.1, las restricciones que no son `=` ni `not =`, las redes que no son serie-paralelo (sin `--non-sp linearize`), los tipos `either` en variables de métodos y los nombres no ASCII dan un error que dice qué y dónde. |
+| T12. Errores | Los métodos durativos y los órdenes temporales de HDDL 2.1, las restricciones que no son `=` ni `not =`, las redes que no son serie-paralelo (sin `--non-sp linearize`), los tipos `either` en variables de métodos y los nombres no ASCII dan un error que dice qué y dónde. |
 
 ### Qué se pierde con `[ ]`
 
@@ -312,6 +313,8 @@ las redes del catálogo son serie-paralelo).
 - `problems`: por problema, si comprueba el `:goal` (`goal_check`), su tarea raíz y los
   objetos que recibe (`root_task` y `root_arguments`) y, si tiene un dominio propio, cuál
   (`domain`);
+- `time_scale`: por cuánto se multiplica el tiempo, en un dominio temporal (ver
+  [Tiempo](#tiempo-hddl-21));
 - `warnings`: los avisos de la traducción (pérdidas de completitud).
 
 El conversor quita del plan las inlines y la tarea raíz (sus subtareas pasan a ser las de
@@ -341,7 +344,7 @@ el plan y lo valida, y escribe una línea por problema con el resultado (`plan`,
 datasets y `--task`, y `-o DIR` guarda las salidas y los planes. `pddldomains tools` dice si
 SIADEX está instalado.
 
-Con 60 s, 2 GB y profundidad 2000, de los 38 problemas de `htn-smoke-test` que se traducen,
+Con 60 s, 2 GB y profundidad 2000, de los 38 problemas de HDDL clásico de `htn-smoke-test`,
 SIADEX encuentra 29 planes, todos válidos con pandaPIparser y con el verificador interno; 3 se
 quedan sin tiempo (monroe), 4 sin memoria (freecell, hiking, logistics y satellite-gtohp) y 2
 sin plan (pcp y colouring). Estos dos necesitan intercalar las subtareas de tareas sin orden
@@ -397,7 +400,7 @@ temporizados (`(between 10 and 20 and every 5 (p))`). La traducción sigue estas
 | H5. `bind` | Un fluente de objeto `f` pasa a un predicado `(f args ?v)`: `(bind ?v (f args))` y `(= ?v (f args))` pasan a `(f args ?v)`, y `(assign (f args) x)` borra el valor anterior y añade `(f args x)`. Con un fluente numérico, error (solo se podría en HDDL 2.1). |
 | H6. Python | Las funciones y los derivados con código Python, y `:PyInit`, dan error. |
 | H7. `:maintain` | `(:maintain (P a))` hace cierto `(P a)` y lo protege con `(hddl_protected_P a)`; una acción que borra `P` exige que no esté protegido, y `(not (:maintain (P a)))` quita la protección (SIADEX no protege, que es otro de sus fallos). |
-| H8. Tiempo | Las acciones durativas, `:customization`, las condiciones y efectos temporales y los literales temporizados dan error (fase 3). |
+| H8. Tiempo | Las acciones durativas pasan a las de HDDL 2.1 y las ventanas `(between a and b lit)`, a literales temporizados (ver [Tiempo](#tiempo-hddl-21)). Las ventanas periódicas, las restricciones temporales de las redes y `:customization` (salvo el horizonte, que se quita con un aviso) dan error. |
 | H9. Problema | `:tasks-goal` pasa a `:htn`, con las variables de la red en `:parameters` (con el tipo inferido); un `:goal`, a `:goal`. |
 | H10. Requisitos | Al revés que en T1 (`:htn-expansion` pasa a `:hierarchy`), más los que exige lo que se escribe. |
 
@@ -425,6 +428,53 @@ método su nombre.
 De ida y vuelta (HDDL → HPDL → HDDL), las 38 colecciones de HDDL clásico dan el mismo modelo:
 las mismas tareas, y en cada método las mismas subtareas con el mismo orden; solo cambian los
 nombres de los métodos y lo auxiliar. pandaPIparser lee todas las traducciones.
+
+### Tiempo (HDDL 2.1)
+
+Las dos colecciones de HDDL 2.1 del catálogo (transport y satellite) tienen acciones
+durativas, números y, en satellite, literales temporizados. Las traducciones los cubren en las
+dos direcciones, con lo que SIADEX puede leer:
+
+- **Acciones durativas.** Se copian, con las condiciones `at start`, `at end` y `over all` y
+  los efectos `at start` y `at end`. SIADEX comprueba las condiciones `at end` al empezar la
+  acción, así que se refuerzan con `over all` (y se pierden, con un aviso, los planes en los
+  que se cumplen después). La gramática de SIADEX no admite efectos condicionales en las
+  acciones durativas, así que no llevan el rodeo de T4. `at <número>` no se puede escribir:
+  SIADEX no lo lee.
+- **Literales temporizados.** SIADEX tampoco lee `(at t lit)` en el estado inicial, así que
+  pasan a ventanas `(between a and b lit)` en las que el átomo es cierto. Con una ventana
+  [a, b], SIADEX deja empezar en a…b−1 una acción con `at start` y acabar en b como mucho una
+  con `over all`, que es como el intervalo [a, b) de PDDL.
+- **Tiempos enteros.** SIADEX redondea los tiempos y las duraciones a enteros (2,5 pasa a 2).
+  Si hay decimales (en las duraciones, en los literales temporizados o en los valores de las
+  funciones que dan las duraciones), el tiempo se multiplica por 10^k. Los valores de las
+  funciones que solo salen en las duraciones se multiplican en el estado inicial; lo demás, en
+  el dominio, con `(* 10^k …)`. Se hace así porque SIADEX aborta, en lugar de descartar esa
+  rama, si dentro de una operación hay una función sin valor. El mapa guarda el factor
+  (`time_scale`) y el conversor deshace la escala.
+- **Lo que no se puede escribir en HPDL**: los métodos durativos, los órdenes temporales entre
+  subtareas (`(< (end t1) (start t2))`) y las restricciones temporales de HDDL 2.1 dan error.
+- **De HPDL a HDDL 2.1**, las acciones durativas pasan igual (una condición sin momento es
+  `at start`, y `(between at start and at end φ)` es `over all`), y las ventanas
+  `(between a and b lit)`, a literales temporizados. Las ventanas periódicas (`and every`), las
+  restricciones temporales de las redes y `:customization` (salvo el horizonte) dan error.
+
+SIADEX escribe el inicio y el fin de cada acción del plan. `translate plan --from siadex …
+--schedule FICHERO` escribe, además del plan jerárquico, el plan temporal de las acciones en
+el formato de PDDL 2.1 (`t: (acción args) [duración]`). SIADEX pone en el mismo instante
+sucesos que dependen uno de otro (el final de una acción y el comienzo de la que usa su
+efecto), y PDDL 2.1 exige separarlos: el conversor pone cada comienzo al menos 0,01 después
+del suceso anterior, sin cambiar las duraciones. pandaPIparser no lee HDDL 2.1, así que
+`pddldomains siadex` valida el plan temporal con VAL sobre el dominio sin la jerarquía
+(`[VAL, sin la jerarquía]`): comprueba que las acciones se pueden ejecutar en esos tiempos, no
+la descomposición.
+
+En `htn-smoke-test`, SIADEX resuelve transport (8 acciones, válido con VAL). satellite p01 no
+tiene plan, tampoco en HDDL: el satélite empieza apuntando a `star0`, desde donde no hay
+ningún `turn-time`, y los métodos no pueden girar desde una dirección de calibración hacia un
+sitio. En una variante que sí tiene solución (con un instrumento ya calibrado y el satélite
+apuntando a un sitio), SIADEX encuentra un plan de 8 acciones, válido con VAL, con duraciones
+con decimales y dentro de las ventanas de observación.
 
 ## Desde Python
 

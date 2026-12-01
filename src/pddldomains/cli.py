@@ -353,6 +353,15 @@ def build_parser() -> argparse.ArgumentParser:
         "--map", type=Path, metavar="JSON", help=_("con 'plan', el mapa de la traducción")
     )
     translate.add_argument(
+        "--schedule",
+        type=Path,
+        metavar=_("FICHERO"),
+        help=_(
+            "con 'plan --from siadex' y un dominio temporal, escribe también el plan temporal de "
+            "las acciones (el formato de PDDL 2.1, el que lee VAL)"
+        ),
+    )
+    translate.add_argument(
         "-o",
         "--output",
         type=Path,
@@ -1034,7 +1043,12 @@ def _translate_to_hddl(args: argparse.Namespace) -> int:
 def _translate_plan(args: argparse.Namespace) -> int:
     from pddldomains.hpdl import HDDLMap, TranslationError, TranslationMap, hddl_plan_to_hpdl
     from pddldomains.htn import PlanFormatError
-    from pddldomains.siadex import SiadexOutputError, siadex_plan_text
+    from pddldomains.siadex import (
+        SiadexOutputError,
+        schedule_text,
+        siadex_plan_text,
+        siadex_schedule,
+    )
 
     if len(args.targets) != 2:
         raise CatalogError(_("se esperaba 'plan FICHERO' (la salida de SIADEX o un plan HDDL)"))
@@ -1052,6 +1066,10 @@ def _translate_plan(args: argparse.Namespace) -> int:
         else:
             mapping = TranslationMap.from_json(data) if data is not None else None
             text = siadex_plan_text(source, mapping)
+            if args.schedule:
+                args.schedule.write_text(
+                    schedule_text(siadex_schedule(source, mapping)), encoding="utf-8"
+                )
     except (
         OSError,
         json.JSONDecodeError,
@@ -1091,8 +1109,15 @@ def _cached_translation(collection: Collection, options: Any) -> Path:
 
 def cmd_siadex(args: argparse.Namespace) -> int:
     from pddldomains.hpdl import MAP_FILE, TranslationError, TranslationMap
-    from pddldomains.siadex import SiadexOutputError, find_siadex, run_siadex, siadex_plan
-    from pddldomains.val import validate
+    from pddldomains.siadex import (
+        SiadexOutputError,
+        find_siadex,
+        run_siadex,
+        schedule_text,
+        siadex_plan,
+        siadex_schedule,
+    )
+    from pddldomains.val import validate, validate_schedule
 
     if find_siadex() is None:
         raise CatalogError(_("SIADEX no está instalado (scripts/build_siadex.sh)"))
@@ -1148,8 +1173,19 @@ def cmd_siadex(args: argparse.Namespace) -> int:
                 plan = out / f"{task.name}.plan.txt"
                 plan.write_text(htn_plan.text(), encoding="utf-8")
                 actions = str(len(htn_plan.actions))
-                result = validate(task.domain, task.problem, plan)
-                tool = "" if result.tool in (None, "VAL") else f" [{result.tool}]"
+                try:
+                    schedule = siadex_schedule(run.output, mapping)
+                except SiadexOutputError:
+                    schedule = None  # no es temporal
+                if schedule is None:
+                    result = validate(task.domain, task.problem, plan)
+                    tool = "" if result.tool in (None, "VAL") else f" [{result.tool}]"
+                else:
+                    # pandaPIparser no lee HDDL 2.1: VAL valida las acciones, sin la jerarquía.
+                    timed = out / f"{task.name}.schedule.txt"
+                    timed.write_text(schedule_text(schedule), encoding="utf-8")
+                    result = validate_schedule(task.domain, task.problem, timed)
+                    tool = " " + _("[VAL, sin la jerarquía]")
                 verdict = verdicts[result.verdict] + tool
                 failures += not result.valid
             print(f"{task.id}\t{run.outcome}\t{actions}\t{verdict}", flush=True)

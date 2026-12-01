@@ -42,6 +42,8 @@ WRAPPER = ROOT / "tools" / "bin" / "siadex"
 #: Límite de profundidad por defecto (SIADEX busca en profundidad y no detecta ciclos).
 DEPTH_LIMIT = 2000
 
+#: Una línea del plan: ``:action (a args)``, con ``start: s end: e`` si es temporal.
+_PLAN_LINE = re.compile(r":action \(([^()]*)\)(?:\s+start:\s*(\S+)\s+end:\s*(\S+))?\s*$")
 _LIST_LINE = re.compile(r"\[(\d+)\] (<i> )?:(unexpanded|action) \((.*)\)\s*$")
 _TASK_TOKEN = re.compile(r"\(|\)|\[|\]|<|>|[^\s()\[\]<>]+")
 
@@ -97,9 +99,12 @@ def _network_entries(text: str) -> list[tuple[str, ...] | None]:
     return entries
 
 
+type _PlanLine = tuple[tuple[str, ...], float | None, float | None]
+
+
 def _parse(
     output: str,
-) -> tuple[list[int], list[_Block], dict[int, tuple[str, tuple[str, ...]]], list[tuple[str, ...]]]:
+) -> tuple[list[int], list[_Block], dict[int, tuple[str, tuple[str, ...]]], list[_PlanLine]]:
     lines = output.splitlines()
     root_line = next((i for i, line in enumerate(lines) if line.startswith("Root:")), None)
     if root_line is None:
@@ -144,11 +149,17 @@ def _parse(
             nodes[int(match.group(1))] = (kind, _atom(match.group(4)))
     # El plan va por stdout y el árbol por stderr: con los dos en un fichero, el plan sale
     # después de ###, pero se acepta en cualquier sitio (las líneas del árbol no empiezan así).
-    plan = [
-        _atom(match.group(1))
-        for line in lines
-        if (match := re.match(r":action \((.*)\)\s*$", line.strip())) and not line.startswith("[")
-    ]
+    plan: list[_PlanLine] = []
+    for line in lines:
+        match = _PLAN_LINE.match(line.strip())
+        if match and not line.startswith("["):
+            start, end = match.group(2), match.group(3)
+            times = (
+                (float(start), float(end))
+                if start is not None and end is not None
+                else (None, None)
+            )
+            plan.append((_atom(match.group(1)), *times))
     return roots, blocks, nodes, plan
 
 
@@ -227,7 +238,7 @@ def siadex_plan(output: str, mapping: TranslationMap | None = None) -> HTNPlan:
             )
         )
     actions = []
-    for (number, task), atom in zip(actions_by_number, plan, strict=True):
+    for (number, task), (atom, _start, _end) in zip(actions_by_number, plan, strict=True):
         if tuple(w.lower() for w in nodes[number][1]) != tuple(w.lower() for w in atom):
             raise SiadexOutputError(
                 _(
@@ -242,6 +253,65 @@ def siadex_plan(output: str, mapping: TranslationMap | None = None) -> HTNPlan:
         [r for r in roots if r not in inline],
         decompositions,
         State(frozenset(), frozenset(), {}),
+    )
+
+
+#: La separación entre dos sucesos que SIADEX pone en el mismo instante (PDDL 2.1 exige
+#: separar los que dependen uno de otro, y SIADEX no lo hace).
+EPSILON = 0.01
+
+
+def siadex_schedule(
+    output: str, mapping: TranslationMap | None = None, *, epsilon: float = EPSILON
+) -> list[tuple[float, float, tuple[str, ...]]]:
+    """Los tiempos del plan de un dominio temporal (fase 3): por acción, su inicio, su duración
+    y la acción con los nombres originales, en el tiempo del HDDL (deshecha la escala del mapa,
+    ``time_scale``). Los sucesos que SIADEX pone en el mismo instante se separan ``epsilon``
+    (:func:`separated`). Da :class:`SiadexOutputError` si el plan no tiene tiempos."""
+    _roots, _blocks, _nodes, plan = _parse(output)
+    original = mapping.original_names() if mapping else {}
+    scale = mapping.time_scale if mapping else 1
+    result = []
+    for atom, start, end in plan:
+        if start is None or end is None:
+            raise SiadexOutputError(_("el plan no tiene tiempos (¿el dominio no es temporal?)"))
+        restored = tuple(original.get(word.lower(), word) for word in atom)
+        result.append((start / scale, (end - start) / scale, restored))
+    return separated(result, epsilon) if epsilon else result
+
+
+def separated(
+    schedule: Sequence[tuple[float, float, tuple[str, ...]]], epsilon: float = EPSILON
+) -> list[tuple[float, float, tuple[str, ...]]]:
+    """``schedule`` con los sucesos simultáneos separados ``epsilon``: SIADEX pone en el mismo
+    instante, por ejemplo, el final de una acción y el comienzo de la que usa su efecto, y
+    PDDL 2.1 (y VAL) exige separarlos. Los sucesos se recorren en orden (en el mismo instante,
+    los finales antes que los comienzos, y los comienzos en el orden del plan) y cada comienzo
+    va al menos ``epsilon`` después del suceso anterior. Las duraciones no cambian: un
+    comienzo que se retrasa retrasa su final. Ningún comienzo se adelanta."""
+    events = []
+    for index, (start, duration, _action) in enumerate(schedule):
+        events.append((round(start, 9), 1, index))
+        events.append((round(start + duration, 9), 0, index))
+    events.sort()
+    starts: dict[int, float] = {}
+    last: float | None = None
+    for time, kind, index in events:
+        if kind == 1:
+            moment = time if last is None else max(time, last + epsilon)
+            starts[index] = moment
+        else:
+            moment = starts[index] + schedule[index][1]
+        last = moment if last is None else max(last, moment)
+    return [(starts[i], duration, action) for i, (_s, duration, action) in enumerate(schedule)]
+
+
+def schedule_text(schedule: Sequence[tuple[float, float, tuple[str, ...]]]) -> str:
+    """Un plan temporal en el formato de PDDL 2.1 (``t: (acción args) [duración]``), el que
+    lee VAL."""
+    return "".join(
+        f"{start:.3f}: ({' '.join(action)}) [{duration:.3f}]\n"
+        for start, duration, action in schedule
     )
 
 

@@ -220,6 +220,85 @@ def validate(
     return parse_output(process.stdout + process.stderr, process.returncode)
 
 
+#: Lo que se quita de un dominio jerárquico para validar solo sus acciones.
+_HIERARCHY_SECTIONS = {":task", ":method", ":durative-method"}
+_HIERARCHY_REQUIREMENTS = {":hierarchy", ":method-preconditions", ":method-constraints"}
+
+
+def without_hierarchy(domain_text: str, problem_text: str) -> tuple[str, str]:
+    """Un dominio y un problema jerárquicos sin la jerarquía (sin tareas, métodos ni red
+    inicial), para que VAL valide solo las acciones de un plan: un plan temporal de HDDL 2.1,
+    que pandaPIparser no lee. Sin ``:goal``, el problema pide ``(and)``. Los campos vacíos,
+    ``()``, pasan a ``(and)``, que es lo que lee VAL."""
+    from pddldomains.sexpr import SList, parse, to_text
+
+    def empty_fields(node: SList) -> None:
+        for index, item in enumerate(node):
+            if isinstance(item, SList):
+                if (
+                    not item
+                    and index > 0
+                    and node[index - 1] in (":precondition", ":effect", ":condition")
+                ):
+                    item.append("and")
+                else:
+                    empty_fields(item)
+
+    (domain,) = parse(domain_text)
+    (problem,) = parse(problem_text)
+    assert isinstance(domain, SList) and isinstance(problem, SList)
+    kept = SList(domain.offset)
+    for item in domain:
+        if isinstance(item, SList) and item and item[0] in _HIERARCHY_SECTIONS:
+            continue
+        if isinstance(item, SList) and item and item[0] == ":requirements":
+            requirements = SList(item.offset)
+            requirements.extend(r for r in item if r not in _HIERARCHY_REQUIREMENTS)
+            item = requirements
+        kept.append(item)
+    empty_fields(kept)
+    actions = SList(problem.offset)
+    actions.extend(x for x in problem if not (isinstance(x, SList) and x and x[0] == ":htn"))
+    if not any(isinstance(x, SList) and x and x[0] == ":goal" for x in actions):
+        actions.append(parse("(:goal (and))")[0])
+    return to_text(kept, 0) + "\n", to_text(actions, 0) + "\n"
+
+
+def validate_schedule(
+    domain: Path,
+    problem: Path,
+    schedule: Path,
+    *,
+    tolerance: float | None = None,
+    memory_mb: int | None = None,
+    timeout: float | None = 300,
+) -> ValResult:
+    """Valida con VAL un plan temporal (``t: (acción args) [duración]``) de un dominio
+    jerárquico temporal (HDDL 2.1), sin la jerarquía (:func:`without_hierarchy`): que las
+    acciones se pueden ejecutar en esos tiempos. La descomposición no se comprueba. La
+    tolerancia por defecto es 0,001, por debajo de la separación de los planes de SIADEX
+    (:data:`pddldomains.siadex.EPSILON`)."""
+    import tempfile
+
+    domain_text, problem_text = without_hierarchy(
+        domain.read_text(encoding="utf-8", errors="replace"),
+        problem.read_text(encoding="utf-8", errors="replace"),
+    )
+    with tempfile.TemporaryDirectory(prefix="pddldomains-val-") as temporary:
+        flat_domain = Path(temporary) / "domain.pddl"
+        flat_problem = Path(temporary) / "problem.pddl"
+        flat_domain.write_text(domain_text, encoding="utf-8")
+        flat_problem.write_text(problem_text, encoding="utf-8")
+        return validate(
+            flat_domain,
+            flat_problem,
+            schedule,
+            tolerance=0.001 if tolerance is None else tolerance,
+            memory_mb=memory_mb,
+            timeout=timeout,
+        )
+
+
 #: Códigos de color de la salida de pandaPIparser.
 _ANSI = re.compile(r"\x1b\[[0-9;]*m")
 

@@ -183,7 +183,7 @@ def test_h2_immediate_and_constraints() -> None:
     _text, mapping = translate_hpdl_domain(immediate)
     assert any("'! t'" in warning for warning in mapping.warnings)
     timed = DOMAIN.replace("((mover ?c ?o ?l))", "((= ?start 5) (mover ?c ?o ?l))")
-    with pytest.raises(TranslationError, match="phase 3"):
+    with pytest.raises(TranslationError, match="HDDL 2.1"):
         translate_hpdl_domain(timed)
 
 
@@ -271,17 +271,38 @@ def test_h7_maintain() -> None:
     assert mapping.auxiliary_predicates == ["hddl_protected_m"]
 
 
-@pytest.mark.parametrize("case", ["c04-solape-temporal", "c05-inmediata", "c18-periodicos"])
-def test_h8_time(case: str) -> None:
-    with pytest.raises(TranslationError, match="phase 3"):
-        translate_hpdl_domain(read_text(CASES / case / "domain.hpdl"))
+def test_h8_durative_actions() -> None:
+    text, _mapping = translate_hpdl_domain(read_text(CASES / "c05-inmediata" / "domain.hpdl"))
+    assert "(:durative-action b" in text and "(at start (abierto))" in text
+    assert ":durative-actions" in text.splitlines()[1]
+
+
+def test_h8_what_hddl_cannot_write() -> None:
+    # (= ?start 10) en la red objetivo.
+    domain = read_text(CASES / "c06-restriccion-varias" / "domain.hpdl")
+    problem = read_text(CASES / "c06-restriccion-varias" / "problem1.hpdl")
+    with pytest.raises(TranslationError, match="HDDL 2.1"):
+        translate_hpdl_files(("domain.hpdl", domain), [("problem1", problem)])
+    # Una ventana periódica.
+    domain = read_text(CASES / "c18-periodicos" / "domain.hpdl")
+    periodic = """(define (problem p) (:domain periodicos) (:objects)
+      (:init (between 10 and 20 and every 5 (abierto))) (:tasks-goal :tasks ((usar))))"""
+    with pytest.raises(TranslationError, match="periodic"):
+        translate_hpdl_files(("domain.hpdl", domain), [("p", periodic)])
+    # Una unidad de tiempo.
+    unit = periodic.replace("(:objects)", "(:customization (= :time-unit :hours)) (:objects)")
+    with pytest.raises(TranslationError, match="time-unit"):
+        translate_hpdl_files(("domain.hpdl", domain), [("p", unit)])
 
 
 def test_h8_timed_literals() -> None:
-    problem = PROBLEM.replace("(libre b)", "(between 10 and 20 (libre b))")
-    _text, mapping = translate_hpdl_domain(DOMAIN, problems={"p": problem})
-    with pytest.raises(TranslationError, match="phase 3"):
-        translate_hpdl_problem(problem, DOMAIN, mapping, name="p")
+    windows = "(between 10 and 20 (libre b)) (between 0 and 5 (libre a))"
+    problem = PROBLEM.replace("(libre b)", windows)
+    domain, mapping = translate_hpdl_domain(DOMAIN, problems={"p": problem})
+    text = translate_hpdl_problem(problem, DOMAIN, mapping, name="p")
+    assert "(at 10 (libre b))" in text and "(at 20 (not (libre b)))" in text
+    assert "    (libre a)\n" in text and "(at 5 (not (libre a)))" in text
+    assert ":timed-initial-literals" in domain.splitlines()[1]
 
 
 def test_h9_problem(translated: tuple[str, str, HDDLMap]) -> None:

@@ -23,14 +23,20 @@ grafía del HDDL y cumple estas reglas:
   una tarea auxiliar, ``hddl_root_<problema>``, cuyo método liga las variables (SIADEX no
   propaga la ligadura de una variable de la red objetivo); el ``:goal`` se comprueba con una
   inline al final.
-* **T12**: lo que no se sabe traducir (acciones durativas, otras restricciones, redes que no
-  son serie-paralelo) da un error que dice qué y dónde.
+* **Tiempo (fase 3)**: las acciones durativas de HDDL 2.1 se copian (una condición ``at end``
+  se refuerza con ``over all``, porque SIADEX la comprueba al empezar), y los literales
+  temporizados del problema pasan a ventanas ``(between a and b lit)``. SIADEX usa tiempos
+  enteros: si hay decimales, el tiempo se multiplica por 10^k (``time_scale`` en el mapa).
+* **T12**: lo que no se sabe traducir (métodos durativos, órdenes temporales, otras
+  restricciones, redes que no son serie-paralelo) da un error que dice qué y dónde.
 
 El mapa (:class:`TranslationMap`, ``traduccion.json``) guarda lo necesario para volver de un plan
 de SIADEX al HDDL original (:mod:`pddldomains.siadex`).
 """
 
+import decimal
 import json
+import math
 import re
 import subprocess
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
@@ -81,7 +87,14 @@ _SAME_REQUIREMENTS = (
     ":conditional-effects",
     ":adl",
     ":derived-predicates",
+    ":durative-actions",
+    ":timed-initial-literals",
 )
+#: Requisitos que no pasan: lo suyo se escribe en HPDL sin requisito.
+_DROPPED_REQUIREMENTS = (":hierarchy", ":method-preconditions", ":method-constraints",
+                         ":duration-inequalities")  # fmt: skip
+#: Fin de una ventana temporal que no se cierra (SIADEX usa tiempos enteros).
+HORIZON = 1_000_000
 #: Palabras que no son nombres (operadores, partes de la sintaxis).
 _SYNTAX = {
     "and", "or", "not", "imply", "exists", "forall", "when", "either", "define", "domain",
@@ -163,6 +176,8 @@ class TranslationMap:
     type_predicates: dict[str, str] = field(default_factory=dict)
     #: Los objetos de los problemas (en minúsculas), para que los auxiliares no choquen.
     object_names: set[str] = field(default_factory=set)
+    #: Con acciones durativas: por cuánto se multiplica el tiempo (SIADEX usa tiempos enteros).
+    time_scale: int = 1
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -178,6 +193,7 @@ class TranslationMap:
                 "types": dict(sorted(self.type_predicates.items())),
             },
             "problems": {name: self.problems[name] for name in sorted(self.problems)},
+            "time_scale": self.time_scale,
             "warnings": self.warnings,
         }
 
@@ -202,6 +218,7 @@ class TranslationMap:
             type_predicates=dict(data.get("auxiliary", {}).get("types", {})),
             problems=dict(data.get("problems", {})),
             warnings=list(data.get("warnings", [])),
+            time_scale=int(data.get("time_scale", 1)),
         )
 
     def original_names(self) -> dict[str, str]:
@@ -918,7 +935,53 @@ def translate_domain(
     for key, parsed in parsed_problems:
         if parsed.htn and parsed.htn.parameters:
             _add_root_task(context, parsed, key)
+    if any(o.kind == "durative-action" for o in prepared.model.operators):
+        decimals = max(
+            [_time_decimals(prepared.model, parsed) for _key, parsed in parsed_problems] or [0]
+        )
+        result.time_scale = max(result.time_scale, 10**decimals)
     return _write_domain(context), result
+
+
+def _decimals(number: str) -> int:
+    exponent = decimal.Decimal(number).normalize().as_tuple().exponent
+    return max(0, -exponent) if isinstance(exponent, int) else 0
+
+
+def _time_decimals(domain: Domain, problem: Problem | None) -> int:
+    """Los decimales de los tiempos: los números de las duraciones y, en el problema, los de
+    los literales temporizados y los valores de las funciones que salen en una duración."""
+    numbers: list[str] = []
+    functions: set[str] = set()
+
+    def visit(node: SExpr) -> None:
+        if isinstance(node, str):
+            if is_number(node):
+                numbers.append(node)
+        elif node:
+            if isinstance(node[0], str) and not is_number(node[0]):
+                functions.add(node[0])
+            for child in node[1:]:
+                visit(child)
+
+    for operator in domain.operators:
+        if operator.kind == "durative-action":
+            visit(operator.fields.get(":duration", SList(0)))
+    for fact in problem.init or [] if problem is not None else []:
+        timed = _timed_literal(fact)
+        if timed is not None:
+            numbers.append(str(fact[1]))
+        elif (
+            isinstance(fact, list)
+            and len(fact) == 3
+            and fact[0] == "="
+            and isinstance(fact[1], list)
+            and fact[1]
+            and fact[1][0] in functions
+            and is_number(fact[2])
+        ):
+            numbers.append(str(fact[2]))
+    return max([_decimals(n) for n in numbers] or [0])
 
 
 def _root_arguments(problem: Problem) -> list[str]:
@@ -1016,6 +1079,14 @@ def translate_problem(
     context = _Context(prepared, mapping.options, mapping, frozen=True)
     parsed, spelled, renames = _prepare_problem(prepared, problem)
     _record_renames(mapping, renames, {o.name: "object" for o in parsed.objects})
+    if 10 ** _time_decimals(prepared.model, parsed) > mapping.time_scale:
+        raise TranslationError(
+            _(
+                "{name}: tiene tiempos con más decimales de los que admite el dominio traducido: "
+                "traduzca el dominio con este problema",
+                name=name or parsed.name,
+            )
+        )
     return _write_problem(context, parsed, spelled, name or parsed.name)
 
 
@@ -1141,19 +1212,25 @@ def _domain_names(domain: Domain) -> dict[str, str]:
 
 
 def _check_supported(domain: Domain) -> None:
-    """Lo que no se traduce en la fase clásica (T12)."""
+    """Lo que no se sabe traducir (T12)."""
     for operator in domain.operators:
-        if operator.kind != "action":
+        if operator.kind not in ("action", "durative-action"):
             raise TranslationError(
-                _(
-                    "{name}: las acciones durativas (HDDL 2.1) no se traducen todavía",
-                    name=operator.name,
-                )
+                _("{name}: los procesos y los eventos (PDDL+) no se traducen", name=operator.name)
             )
     for method in domain.methods:
         if method.kind != "method":
             raise TranslationError(
-                _("{name}: los métodos de HDDL 2.1 no se traducen todavía", name=method.name)
+                _(
+                    "{name}: los métodos durativos de HDDL 2.1 no se pueden escribir en HPDL",
+                    name=method.name,
+                )
+            )
+    for issue in domain.issues:
+        if issue.code == "invalid-network":
+            # Entre otras cosas, los órdenes temporales de HDDL 2.1 ((< (end t1) (start t2))).
+            raise TranslationError(
+                _("{message}: no se sabe traducir a HPDL", message=issue.message)
             )
 
 
@@ -1161,7 +1238,7 @@ def _requirements(context: _Context) -> list[str]:
     """T1: los requisitos traducidos, más los que exige lo que se ha escrito."""
     result: list[str] = []
     for requirement in context.domain.model.requirements:
-        if requirement in (":hierarchy", ":method-preconditions", ":method-constraints"):
+        if requirement in _DROPPED_REQUIREMENTS:
             continue
         if requirement in (":numeric-fluents", ":fluents", ":action-costs"):
             translated = ":fluents"
@@ -1264,6 +1341,8 @@ def _signature_text(writer: _Writer, signature: Signature) -> str:
 
 
 def _write_action(context: _Context, writer: _Writer, operator: Any) -> str:
+    if operator.kind == "durative-action":
+        return _write_durative(context, writer, operator)
     precondition, changed = _without_not_exists(operator.fields.get(":precondition", SList(0)))
     effect, effect_changed = _effect_conditions(operator.fields.get(":effect", SList(0)))
     if changed or effect_changed:
@@ -1279,6 +1358,226 @@ def _write_action(context: _Context, writer: _Writer, operator: Any) -> str:
         f"    :effect {writer.formula(effect, '    ')}\n"
         f"  )"
     )
+
+
+_TIME_SPECIFIERS = {("at", "start"), ("at", "end"), ("over", "all")}
+
+
+def _write_durative(context: _Context, writer: _Writer, operator: Any) -> str:
+    """Una acción durativa (fase 3). Las condiciones ``at end`` se refuerzan con ``over all``:
+    SIADEX las comprueba al empezar la acción. Los efectos condicionales no caben en la
+    gramática de SIADEX, y el rodeo de T4 (que los usa) no se puede aplicar."""
+    where = writer.word(operator.name)
+    duration = operator.fields.get(":duration", SList(0))
+    for constraint in _conjuncts(duration):
+        if not (
+            isinstance(constraint, list)
+            and len(constraint) == 3
+            and constraint[0] in ("=", "<=", ">=", "<", ">")
+            and constraint[1] == "?duration"
+        ):
+            raise TranslationError(_("{where}: duración que no se sabe traducir", where=where))
+    conditions: list[SExpr] = []
+    for item in _conjuncts(operator.fields.get(":condition", SList(0))):
+        if not (
+            isinstance(item, list) and len(item) == 3 and (item[0], item[1]) in _TIME_SPECIFIERS
+        ):
+            raise TranslationError(
+                _(
+                    "{where}: solo se traducen condiciones 'at start', 'at end' y 'over all' "
+                    "(SIADEX no lee 'at <número>')",
+                    where=where,
+                )
+            )
+        body, changed = _without_not_exists(item[2])
+        if changed:
+            context.flags.add(":universal-preconditions")
+        conditions.append(_slist([item[0], item[1], body]))
+        if (item[0], item[1]) == ("at", "end"):
+            conditions.append(_slist(["over", "all", body]))
+            context.warnings.append(
+                _(
+                    "{where}: una condición 'at end' se refuerza con 'over all', porque SIADEX la "
+                    "comprueba al empezar la acción: se pierden los planes en los que se cumple "
+                    "después",
+                    where=where,
+                )
+            )
+    effects: list[SExpr] = []
+    for item in _conjuncts(operator.fields.get(":effect", SList(0))):
+        if not (
+            isinstance(item, list)
+            and len(item) == 3
+            and (item[0], item[1]) in (("at", "start"), ("at", "end"))
+        ):
+            raise TranslationError(
+                _("{where}: solo se traducen efectos 'at start' y 'at end'", where=where)
+            )
+        for effect in _conjuncts(item[2]):
+            if isinstance(effect, list) and effect and effect[0] in ("when", "forall"):
+                raise TranslationError(
+                    _(
+                        "{where}: SIADEX no admite efectos condicionales ni universales en las "
+                        "acciones durativas",
+                        where=where,
+                    )
+                )
+            effects.append(_slist([item[0], item[1], effect]))
+    scale = context.mapping.time_scale
+    if scale != 1:
+        only = _duration_functions(context.domain.model)
+        scaled = [
+            _slist([c[0], c[1], _scaled_time(c[2], scale, only)])
+            for c in _conjuncts(duration)
+            if isinstance(c, list)
+        ]
+        duration = scaled[0] if len(scaled) == 1 else _slist(["and", *scaled])
+    condition = writer.formula(_slist(["and", *conditions]) if conditions else None, "    ")
+    effect = writer.formula(_slist(["and", *effects]) if effects else None, "    ")
+    return (
+        f"  (:durative-action {where}\n"
+        f"    :parameters ({writer.typed(operator.parameters)})\n"
+        f"    :duration {writer.formula(duration, '    ')}\n"
+        f"    :condition {condition}\n"
+        f"    :effect {effect}\n"
+        f"  )"
+    )
+
+
+def _scaled_number(value: str, scale: int) -> str:
+    result = decimal.Decimal(value) * scale
+    integral = result.to_integral_value()
+    return str(integral) if result == integral else str(result.normalize())
+
+
+def _scaled_time(value: SExpr, scale: int, scaled: set[str]) -> SExpr:
+    """``value`` (una duración) por ``scale``: un número se multiplica aquí; una función de
+    ``scaled`` (las que solo salen en duraciones) ya tiene sus valores multiplicados en el
+    estado inicial; una suma o una resta, término a término; un producto o un cociente, por su
+    primer factor. Lo demás, con ``(* scale …)``: SIADEX aborta (en lugar de descartar la
+    rama) si dentro de una operación hay una función sin valor."""
+    if isinstance(value, str):
+        if is_number(value):
+            return _scaled_number(value, scale)
+        return _slist(["*", str(scale), value])
+    if value and value[0] in scaled:
+        return value
+    if len(value) == 3 and value[0] in ("+", "-"):
+        return _slist(
+            [value[0], _scaled_time(value[1], scale, scaled), _scaled_time(value[2], scale, scaled)]
+        )
+    if len(value) == 3 and value[0] in ("*", "/"):
+        return _slist([value[0], _scaled_time(value[1], scale, scaled), value[2]])
+    return _slist(["*", str(scale), value])
+
+
+def _duration_functions(domain: Domain) -> set[str]:
+    """Las funciones que solo salen en las duraciones: sus valores se pueden escalar en el
+    estado inicial."""
+    in_durations: set[str] = set()
+    elsewhere: set[str] = set()
+
+    def heads(node: SExpr, found: set[str]) -> None:
+        if isinstance(node, list) and node:
+            if isinstance(node[0], str):
+                found.add(node[0])
+            for child in node[1:]:
+                heads(child, found)
+
+    for operator in domain.operators:
+        for key, value in operator.fields.items():
+            heads(value, in_durations if key == ":duration" else elsewhere)
+    for method in domain.methods:
+        heads(method.precondition or SList(0), elsewhere)
+    names = {f.name for f in domain.functions}
+    return (in_durations - elsewhere) & names
+
+
+def _timed_literal(fact: SExpr) -> tuple[float, SList, bool] | None:
+    """``(at t lit)`` del estado inicial: el tiempo, el átomo y si se hace cierto."""
+    if (
+        isinstance(fact, list)
+        and len(fact) == 3
+        and fact[0] == "at"
+        and is_number(fact[1])
+        and isinstance(fact[2], SList)
+        and fact[2]
+    ):
+        literal = fact[2]
+        if literal[0] == "not" and len(literal) == 2 and isinstance(literal[1], SList):
+            return float(str(fact[1])), literal[1], False
+        return float(str(fact[1])), literal, True
+    return None
+
+
+def _initial_facts(
+    context: _Context, writer: _Writer, init: Sequence[SExpr], key: str
+) -> list[str]:
+    """El estado inicial. Los literales temporizados (``(at t lit)``), que SIADEX no lee, pasan
+    a ventanas ``(between a and b lit)`` en las que el átomo es cierto. SIADEX usa tiempos
+    enteros y con una ventana [a, b] deja empezar en a…b-1 y acabar en b como mucho, como
+    un intervalo [a, b) de PDDL: los extremos no enteros se redondean hacia dentro."""
+    events: dict[tuple[str, ...], list[tuple[float, bool]]] = {}
+    atoms: dict[tuple[str, ...], SList] = {}
+    plain: list[SExpr] = []
+    for fact in init:
+        timed = _timed_literal(fact)
+        if timed is None:
+            plain.append(fact)
+            continue
+        time, atom, positive = timed
+        atom_key = tuple(str(t) for t in atom)
+        atoms[atom_key] = atom
+        events.setdefault(atom_key, []).append((time, positive))
+    lines = []
+    scaled = _duration_functions(context.domain.model) if context.mapping.time_scale != 1 else set()
+    for fact in plain:
+        if isinstance(fact, list) and tuple(str(t) for t in fact) in events:
+            continue  # su ventana empieza en 0
+        if (
+            isinstance(fact, list)
+            and len(fact) == 3
+            and fact[0] == "="
+            and isinstance(fact[1], list)
+            and fact[1]
+            and fact[1][0] in scaled
+            and isinstance(fact[2], str)
+            and is_number(fact[2])
+        ):
+            fact = _slist(["=", fact[1], _scaled_number(fact[2], context.mapping.time_scale)])
+        lines.append(f"    {writer.text(fact)}")
+    fractional = False
+    for atom_key, timeline in events.items():
+        true = any(isinstance(f, list) and tuple(str(t) for t in f) == atom_key for f in plain)
+        start: float | None = 0.0 if true else None
+        windows: list[tuple[float, float | None]] = []
+        for time, positive in sorted(timeline, key=lambda event: event[0]):
+            if positive and start is None:
+                start = time
+            elif not positive and start is not None:
+                windows.append((start, time))
+                start = None
+        if start is not None:
+            windows.append((start, None))
+        scale = context.mapping.time_scale
+        for begin, end in windows:
+            low = math.ceil(begin * scale)
+            high = HORIZON * scale if end is None else math.floor(end * scale)
+            fractional = (
+                fractional or low != begin * scale or (end is not None and high != end * scale)
+            )
+            if high > low:
+                text = writer.text(atoms[atom_key])
+                lines.append(f"    (between {low} and {high} {text})")
+    if fractional:
+        warning = _(
+            "{key}: los literales temporizados con tiempos no enteros se redondean hacia dentro "
+            "(SIADEX usa tiempos enteros)",
+            key=key,
+        )
+        if warning not in context.mapping.warnings:
+            context.mapping.warnings.append(warning)
+    return lines
 
 
 def _note_flags(context: _Context, node: SExpr | None) -> None:
@@ -1592,7 +1891,7 @@ def _write_problem(context: _Context, problem: Problem, spelled: dict[str, str],
     lines.extend(f"    {writer.typed([o])}" for o in problem.objects)
     lines.append("  )")
     lines.append("  (:init")
-    lines.extend(f"    {writer.text(fact)}" for fact in problem.init or [])
+    lines.extend(_initial_facts(context, writer, problem.init or [], key))
     # Los hechos de tipo: SIADEX prueba las ligaduras en el orden de :init, así que los objetos
     # de la red inicial van al final (como acaban en la traducción de pandaPIparser, que los
     # pasa a constantes del dominio). Solo cambia el orden de la búsqueda: con un método

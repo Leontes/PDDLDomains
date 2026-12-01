@@ -24,8 +24,11 @@ todos los planes que encontraría SIADEX y, donde SIADEX poda la búsqueda (cort
 * **H7 ``:maintain``**: ``(:maintain (P a))`` hace cierto ``(P a)`` y lo protege
   (``(hddl_protected_P a)``); las acciones que borran ``P`` exigen que no esté protegido.
   ``(not (:maintain (P a)))`` quita la protección.
-* **H8 tiempo**: las acciones durativas, ``:customization`` y los literales temporizados dan
-  error (fase 3).
+* **H8 tiempo** (fase 3): las acciones durativas pasan a las de HDDL 2.1 (una condición sin
+  momento es ``at start``; ``(between at start and at end φ)``, ``over all``), y las ventanas
+  ``(between a and b lit)`` del estado inicial, a literales temporizados. Las ventanas
+  periódicas (``and every``), las restricciones temporales de las redes y ``:customization``
+  (salvo el horizonte, que se quita) dan error: HDDL 2.1 no los puede escribir.
 * **H9 problema**: ``:tasks-goal`` pasa a ``:htn``, con sus variables en ``:parameters``.
 * **H10 requisitos**: al revés que en T1, más los que exige lo que se escribe.
 
@@ -89,16 +92,14 @@ def _is_timed(node: SList) -> bool:
 _SAME = {
     ":strips", ":typing", ":negative-preconditions", ":disjunctive-preconditions", ":equality",
     ":existential-preconditions", ":universal-preconditions", ":quantified-preconditions",
-    ":conditional-effects", ":adl",
+    ":conditional-effects", ":adl", ":durative-actions", ":timed-initial-literals",
 }  # fmt: skip
 #: Requisitos de HPDL que no pasan (o que, si se usa lo suyo, dan error en otro sitio).
 _DROPPED = {
     ":htn-expansion",
     ":fluents",
     ":metatags",
-    ":durative-actions",
     ":derived-predicates",
-    ":timed-initial-literals",
 }
 
 
@@ -474,7 +475,7 @@ def _condition(ctx: _Context, scope: _Scope, node: SExpr | None) -> SExpr | None
     if head in COMPARISONS:
         return _comparison(ctx, scope, node)
     if _is_timed(node):
-        raise ctx.error(_("las condiciones temporales se traducen en la fase 3 (H8)"))
+        raise ctx.error(_("una condición temporal solo puede ir en una acción durativa (H8)"))
     if head is None or head.startswith(":"):
         raise ctx.error(_("'{expression}' no es una condición", expression=to_text(node)))
     if head in ctx.derived:
@@ -650,7 +651,7 @@ def _effect(ctx: _Context, scope: _Scope, node: SExpr | None) -> SExpr | None:
     if head in _NUMERIC_EFFECTS:
         return _numeric_effect(ctx, scope, node)
     if _is_timed(node):
-        raise ctx.error(_("los efectos temporales se traducen en la fase 3 (H8)"))
+        raise ctx.error(_("un efecto temporal solo puede ir en una acción durativa (H8)"))
     if head is None or head.startswith(":"):
         raise ctx.error(_("'{expression}' no es un efecto", expression=to_text(node)))
     return _atom(ctx, scope, node)
@@ -728,7 +729,10 @@ def _network(
     for node in root.nodes():
         if node.constraints:
             raise ctx.error(
-                _("las restricciones temporales de las redes se traducen en la fase 3 (H8)")
+                _(
+                    "las restricciones temporales de las redes no se pueden escribir en HDDL 2.1 "
+                    "(H8)"
+                )
             )
         if node.immediate:
             ctx.warn(_("'! t' se traduce como un orden normal (H2): se pierde la inmediatez"))
@@ -953,8 +957,7 @@ def _declare(ctx: _Context) -> None:
     model = ctx.domain
     if model.pyinit is not None:
         raise TranslationError(_("':PyInit' no se traduce (H6)"))
-    if model.customization:
-        raise TranslationError(_("':customization' se traduce en la fase 3 (H8)"))
+    _customization(ctx, model.customization)
     names = ctx.names
     names.declare(model.name, _("el dominio"))
     for typed in model.types:
@@ -1000,10 +1003,6 @@ def _declare(ctx: _Context) -> None:
             )
             ctx.predicates[key] = ctx.fluents[key][0]
     for action in model.actions:
-        if action.durative:
-            raise TranslationError(
-                _("{name}: las acciones durativas se traducen en la fase 3 (H8)", name=action.name)
-            )
         ctx.actions[names.declare(action.name, ":action").lower()] = _typed(ctx, action.parameters)
     for task in model.tasks:
         ctx.tasks[names.declare(task.name, ":task").lower()] = _typed(ctx, task.parameters)
@@ -1018,7 +1017,125 @@ def _typed(ctx: _Context, items: Sequence[TypedName]) -> tuple[TypedName, ...]:
     )
 
 
+_HORIZON_KEYS = {":time-horizon-limit", ":time-horizon-relative"}
+
+
+def _customization(ctx: _Context, items: Sequence[SExpr]) -> None:
+    """``:customization``: el horizonte solo limita la búsqueda de SIADEX y se quita, con un
+    aviso; lo demás (la unidad de tiempo, su origen y el formato de las fechas) cambia el
+    significado de los números y da error."""
+    for item in items:
+        key = word(item[1]) if isinstance(item, SList) and len(item) == 3 else None
+        if key not in _HORIZON_KEYS:
+            raise TranslationError(
+                _(
+                    "':customization' con '{key}' no se traduce: cambia el significado de los "
+                    "tiempos (H8)",
+                    key=to_text(item),
+                )
+            )
+        ctx.warn(_("el horizonte de ':customization' se quita (H8): solo limita la búsqueda"))
+
+
+def _write_durative(ctx: _Context, action: HAction) -> str:
+    """Fase 3: una acción durativa. Una condición sin tiempo es ``at start``; ``(between at
+    start and at end φ)`` es ``over all``."""
+    ctx.where = action.name
+    parameters = ctx.actions[action.name.lower()]
+    scope = _Scope(fixed={p.name: p.type for p in parameters})
+    durations: list[SExpr] = []
+    for constraint in _conjuncts_of(action.duration):
+        if not (
+            isinstance(constraint, SList)
+            and len(constraint) == 3
+            and word(constraint[0]) in ("=", "<=", ">=", "<", ">")
+            and word(constraint[1]) == "?duration"
+        ):
+            raise ctx.error(_("duración que no se sabe traducir"))
+        durations.append(
+            _slist([str(constraint[0]), "?duration", _expression(ctx, scope, constraint[2])])
+        )
+    conditions: list[SExpr] = []
+    for item in _conjuncts_of(action.precondition):
+        when, body = _time_of(ctx, item, condition=True)
+        translated = _condition(ctx, scope, body)
+        if translated is not None:
+            conditions.append(_slist([*when, translated]))
+    effects: list[SExpr] = []
+    for item in _conjuncts_of(action.effect):
+        when, body = _time_of(ctx, item, condition=False)
+        translated = _effect(ctx, scope, body)
+        if translated is None:
+            continue
+        for part in _conjuncts_of(translated):
+            if isinstance(part, SList) and part and part[0] in ("when", "forall"):
+                raise ctx.error(_("efectos condicionales en una acción durativa"))
+            if (
+                ctx.protected
+                and isinstance(part, SList)
+                and part[:1] == ["not"]
+                and str(part[1][0]).lower() in ctx.protected
+            ):
+                raise ctx.error(
+                    _("una acción durativa que borra un predicado con ':maintain' (H7)")
+                )
+            effects.append(_slist([*when, part]))
+    free = [v for v in scope.order if v not in scope.fixed]
+    if free:
+        raise ctx.error(
+            _("la variable '{name}' no es un parámetro de la acción durativa", name=free[0])
+        )
+    ctx.flags.add(":durative-actions")
+    ctx.where = ""
+    name = ctx.names(action.name)
+    lines = [f"  (:durative-action {name}", f"    :parameters ({_typed_text(ctx, parameters)})"]
+    duration = durations[0] if len(durations) == 1 else _slist(["and", *durations])
+    lines.append(f"    :duration {_text(duration) if durations else '()'}")
+    if conditions:
+        condition = conditions[0] if len(conditions) == 1 else _slist(["and", *conditions])
+        lines.append(f"    :condition {_formula_text(condition, '    ')}")
+    effect = effects[0] if len(effects) == 1 else _slist(["and", *effects])
+    lines.append(f"    :effect {_formula_text(effect if effects else _slist(['and']), '    ')}")
+    lines.append("  )")
+    return "\n".join(lines)
+
+
+def _conjuncts_of(node: SExpr | None) -> list[SExpr]:
+    if node is None or (isinstance(node, SList) and not node):
+        return []
+    if isinstance(node, SList) and word(node[0]) == "and":
+        return [c for child in node[1:] for c in _conjuncts_of(child)]
+    return [node]
+
+
+def _time_of(ctx: _Context, item: SExpr, *, condition: bool) -> tuple[list[str], SExpr]:
+    """El momento de una condición o un efecto de una acción durativa y su cuerpo."""
+    if isinstance(item, SList) and item:
+        head = word(item[0])
+        if head == "at" and len(item) == 3 and word(item[1]) in ("start", "end"):
+            return ["at", str(item[1]).lower()], item[2]
+        if condition and head == "over" and len(item) == 3 and word(item[1]) == "all":
+            return ["over", "all"], item[2]
+        words = [word(w) for w in item[1:6]]
+        if (
+            condition
+            and head == "between"
+            and len(item) == 7
+            and words == ["at", "start", "and", "at", "end"]
+        ):
+            return ["over", "all"], item[6]
+        if _is_timed(item):
+            raise ctx.error(
+                _("'{expression}': ese momento no se sabe traducir", expression=to_text(item))
+            )
+    if condition:
+        return ["at", "start"], item
+    raise ctx.error(_("un efecto sin momento ('at start' o 'at end') en una acción durativa"))
+
+
 def _write_action(ctx: _Context, action: HAction) -> str:
+    if action.durative:
+        return _write_durative(ctx, action)
     ctx.where = action.name
     parameters = ctx.actions[action.name.lower()]
     scope = _Scope(fixed={p.name: p.type for p in parameters})
@@ -1346,7 +1463,18 @@ def _write_domain(ctx: _Context, actions: list[str], tasks: list[list[str]]) -> 
 
 
 def _problem_network(ctx: _Context, problem: HPDLProblem, key: str) -> None:
-    """Las acciones de las inlines de la red objetivo, y los tipos de sus variables."""
+    """Las acciones de las inlines de la red objetivo, y los tipos de sus variables (y si el
+    problema tiene ventanas temporales, que el dominio declara)."""
+    for fact in problem.init:
+        if (
+            isinstance(fact, SList)
+            and fact
+            and (
+                word(fact[0]) == "between"
+                or (word(fact[0]) == "at" and len(fact) == 3 and is_number(fact[1]))
+            )
+        ):
+            ctx.flags.update({":timed-initial-literals", ":durative-actions"})
     if problem.tasks_goal is None:
         return
     ctx.where = f"{key}: :tasks-goal"
@@ -1389,8 +1517,7 @@ def translate_hpdl_problem(
     _declare(ctx)
     if parsed.pyinit is not None:
         raise TranslationError(_("':PyInit' no se traduce (H6)"))
-    if parsed.customization:
-        raise TranslationError(_("':customization' se traduce en la fase 3 (H8)"))
+    _customization(ctx, parsed.customization)
     names = ctx.names
     for obj in parsed.objects:
         names.declare(obj.name, ":objects")
@@ -1433,8 +1560,7 @@ def translate_hpdl_problem(
     lines.append("  (:init")
     ctx.where = f"{key}: :init"
     for fact in parsed.init:
-        written = _init_fact(ctx, fact)
-        if written is not None:
+        for written in _init_facts(ctx, fact):
             lines.append(f"    {_text(written)}")
     ctx.where = ""
     lines.append("  )")
@@ -1448,6 +1574,48 @@ def translate_hpdl_problem(
     return "\n".join(lines) + "\n"
 
 
+def _init_facts(ctx: _Context, fact: SExpr) -> list[SExpr]:
+    """Un hecho del estado inicial. ``(between a and b lit)`` pasa a los literales
+    temporizados ``(at a lit)`` y ``(at b (not lit))`` (o ``lit`` si a es 0): una ventana
+    [a, b) de PDDL, que es como la usa SIADEX. ``and every`` (una ventana periódica) no se
+    puede escribir con un número finito de literales."""
+    if isinstance(fact, SList) and fact and word(fact[0]) == "between":
+        words = [word(w) for w in fact]
+        if len(fact) == 5 and words[2] == "and" and is_number(fact[1]) and is_number(fact[3]):
+            literal = fact[4]
+            if not isinstance(literal, SList):
+                raise ctx.error(_("'{expression}' no es un hecho", expression=to_text(fact)))
+            atom = _init_fact(ctx, literal)
+            if atom is None:
+                return []
+            ctx.flags.add(":timed-initial-literals")
+            start = [atom] if float(str(fact[1])) <= 0 else [_slist(["at", str(fact[1]), atom])]
+            return [*start, _slist(["at", str(fact[3]), _slist(["not", atom])])]
+        raise ctx.error(
+            _(
+                "'{expression}': una ventana periódica ('and every') no se traduce",
+                expression=to_text(fact),
+            )
+        )
+    if (
+        isinstance(fact, SList)
+        and len(fact) == 3
+        and word(fact[0]) == "at"
+        and is_number(fact[1])
+        and isinstance(fact[2], SList)
+    ):
+        literal = fact[2]
+        negative = bool(literal) and word(literal[0]) == "not" and len(literal) == 2
+        inner = literal[1] if negative else literal
+        atom = _init_fact(ctx, inner) if isinstance(inner, SList) else None
+        if atom is None:
+            raise ctx.error(_("'{expression}' no es un hecho", expression=to_text(fact)))
+        ctx.flags.add(":timed-initial-literals")
+        return [_slist(["at", str(fact[1]), _slist(["not", atom]) if negative else atom])]
+    written = _init_fact(ctx, fact)
+    return [] if written is None else [written]
+
+
 def _init_fact(ctx: _Context, fact: SExpr) -> SExpr | None:
     if not isinstance(fact, SList) or not fact:
         raise ctx.error(_("'{expression}' no es un hecho", expression=to_text(fact)))
@@ -1456,7 +1624,7 @@ def _init_fact(ctx: _Context, fact: SExpr) -> SExpr | None:
     if head == "not":
         return None  # mundo cerrado
     if _is_timed(fact):
-        raise ctx.error(_("los literales temporizados se traducen en la fase 3 (H8)"))
+        raise ctx.error(_("'{expression}' no es un hecho", expression=to_text(fact)))
     if head == "=" and len(fact) == 3:
         if _fluent_term(ctx, fact[1]) is not None:
             assert isinstance(fact[1], SList)
@@ -1498,7 +1666,10 @@ def translate_hpdl_files(
         try:
             files[f"{name}.hddl"] = translate_hpdl_problem(problem, model, mapping, name=name)
         except TranslationError as error:
-            raise TranslationError(f"{name}: {error}") from error
+            message = str(error)
+            if not message.startswith(f"{name}:"):
+                message = f"{name}: {message}"
+            raise TranslationError(message) from error
     return HDDLTranslation(files, mapping)
 
 

@@ -1,0 +1,191 @@
+
+Root:0-1-2-
+===
+Tarea:0
+
+(:method m-deliver
+:precondition
+      (and
+         (hddl_type_location city-loc-1)
+         (hddl_type_vehicle truck-0)
+      )
+
+:tasks (
+   (get-to truck-0 city-loc-1)
+   (load truck-0 city-loc-1 package-0)
+   (get-to truck-0 city-loc-0)
+   (unload truck-0 city-loc-0 package-0)
+)
+)
+===
+Tarea:3
+
+(:method m-drive-to
+:precondition
+      (hddl_type_location city-loc-2)
+:tasks (
+   (drive truck-0 city-loc-2 city-loc-1)
+)
+)
+===
+Tarea:7
+
+===
+Tarea:4
+
+(:method m-load
+:precondition
+( )
+:tasks (
+   (pick-up truck-0 city-loc-1 package-0)
+)
+)
+===
+Tarea:9
+
+===
+Tarea:5
+
+(:method m-drive-to
+:precondition
+      (hddl_type_location city-loc-1)
+:tasks (
+   (drive truck-0 city-loc-1 city-loc-0)
+)
+)
+===
+Tarea:11
+
+===
+Tarea:6
+
+(:method m-unload
+:precondition
+( )
+:tasks (
+   (drop truck-0 city-loc-0 package-0)
+)
+)
+===
+Tarea:13
+
+===
+Tarea:1
+
+(:method m-deliver
+:precondition
+      (and
+         (hddl_type_location city-loc-1)
+         (hddl_type_vehicle truck-0)
+      )
+
+:tasks (
+   (get-to truck-0 city-loc-1)
+   (load truck-0 city-loc-1 package-1)
+   (get-to truck-0 city-loc-2)
+   (unload truck-0 city-loc-2 package-1)
+)
+)
+===
+Tarea:15
+
+(:method m-drive-to
+:precondition
+      (hddl_type_location city-loc-0)
+:tasks (
+   (drive truck-0 city-loc-0 city-loc-1)
+)
+)
+===
+Tarea:19
+
+===
+Tarea:16
+
+(:method m-load
+:precondition
+( )
+:tasks (
+   (pick-up truck-0 city-loc-1 package-1)
+)
+)
+===
+Tarea:21
+
+===
+Tarea:17
+
+(:method m-drive-to
+:precondition
+      (hddl_type_location city-loc-1)
+:tasks (
+   (drive truck-0 city-loc-1 city-loc-2)
+)
+)
+===
+Tarea:23
+
+===
+Tarea:18
+
+(:method m-unload
+:precondition
+( )
+:tasks (
+   (drop truck-0 city-loc-2 package-1)
+)
+)
+===
+Tarea:25
+
+===
+Tarea:2
+
+===
+?v <- truck-0
+?l1 <- city-loc-1
+?l1 <- city-loc-2
+?l1 <- city-loc-1
+?v <- truck-0
+?l1 <- city-loc-1
+?l1 <- city-loc-0
+?l1 <- city-loc-1
+===
+Lista de tareas: 
+[0] <i> :unexpanded (deliver package-0 city-loc-0)
+[1] <i> :unexpanded (deliver package-1 city-loc-2)
+[2] <i> :action (:inline)
+[3] <i> :unexpanded (get-to truck-0 city-loc-1)
+[4] <i> :unexpanded (load truck-0 city-loc-1 package-0)
+[5] <i> :unexpanded (get-to truck-0 city-loc-0)
+[6] <i> :unexpanded (unload truck-0 city-loc-0 package-0)
+[7] <i> :unexpanded (drive truck-0 city-loc-2 city-loc-1)
+[8] :action (drive truck-0 city-loc-2 city-loc-1)
+[9] <i> :unexpanded (pick-up truck-0 city-loc-1 package-0)
+[10] :action (pick-up truck-0 city-loc-1 package-0)
+[11] <i> :unexpanded (drive truck-0 city-loc-1 city-loc-0)
+[12] :action (drive truck-0 city-loc-1 city-loc-0)
+[13] <i> :unexpanded (drop truck-0 city-loc-0 package-0)
+[14] :action (drop truck-0 city-loc-0 package-0)
+[15] <i> :unexpanded (get-to truck-0 city-loc-1)
+[16] <i> :unexpanded (load truck-0 city-loc-1 package-1)
+[17] <i> :unexpanded (get-to truck-0 city-loc-2)
+[18] <i> :unexpanded (unload truck-0 city-loc-2 package-1)
+[19] <i> :unexpanded (drive truck-0 city-loc-0 city-loc-1)
+[20] :action (drive truck-0 city-loc-0 city-loc-1)
+[21] <i> :unexpanded (pick-up truck-0 city-loc-1 package-1)
+[22] :action (pick-up truck-0 city-loc-1 package-1)
+[23] <i> :unexpanded (drive truck-0 city-loc-1 city-loc-2)
+[24] :action (drive truck-0 city-loc-1 city-loc-2)
+[25] <i> :unexpanded (drop truck-0 city-loc-2 package-1)
+[26] :action (drop truck-0 city-loc-2 package-1)
+[27] :action (:inline)
+###
+:action (drive truck-0 city-loc-2 city-loc-1) start: 0 end: 50
+:action (pick-up truck-0 city-loc-1 package-0) start: 50 end: 51
+:action (drive truck-0 city-loc-1 city-loc-0) start: 51 end: 73
+:action (drop truck-0 city-loc-0 package-0) start: 73 end: 74
+:action (drive truck-0 city-loc-0 city-loc-1) start: 74 end: 96
+:action (pick-up truck-0 city-loc-1 package-1) start: 96 end: 97
+:action (drive truck-0 city-loc-1 city-loc-2) start: 97 end: 147
+:action (drop truck-0 city-loc-2 package-1) start: 147 end: 148
