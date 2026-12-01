@@ -1,0 +1,9 @@
+; Léxico: mayúsculas, tildes y eñes
+(define (domain Léxico)
+  (:requirements :typing :htn-expansion)
+  (:types Niño)
+  (:constants Peña - niño)
+  (:predicates (Dormido ?n - niño))
+  (:ACTION Acostar :parameters (?N - Niño) :precondition () :effect (dormido ?n))
+  (:task Acostar-Todos :parameters () (:method único :precondition () :tasks ((acostar Peña))))
+)

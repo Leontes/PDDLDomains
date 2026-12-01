@@ -1,0 +1,5 @@
+(define (problem p4) (:domain inlinecorte)
+  (:objects)
+  (:init )
+  (:tasks-goal :tasks ((:inline () (marca)) (b)))
+)

@@ -1,0 +1,6 @@
+(define (problem p2) (:domain periodicos)
+  (:customization (= :time-horizon-relative 200))
+  (:objects)
+  (:init (between 10 and 20 and every 5 (abierto)) (between 10 and 20 (cerrado-luego)))
+  (:tasks-goal :tasks ((= ?start 20) (usar)))
+)

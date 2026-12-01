@@ -33,7 +33,7 @@ al azar y obtener las trazas de los planes.
   faltan y ruido) y con su procedencia.
 - **HPDL**: traduce las colecciones jerárquicas a HPDL, el lenguaje del planificador
   SIADEX, y los planes de SIADEX al formato de las IPC sobre el HDDL original, para
-  validarlos.
+  validarlos; y dominios y problemas HPDL a HDDL.
 
 ## Instalación
 
@@ -167,8 +167,8 @@ rutas apuntan al catálogo de este repositorio (o al de `$PDDL_DOMINIOS`).
   problemas tienen solución.
 - [Trazas](docs/es/trazas.md): el formato de las trazas, la degradación y el simulador.
 - [HTN](docs/es/htn.md): las colecciones jerárquicas, cómo las tratan las herramientas, la
-  validación de sus planes (y cómo instalar pandaPIparser), la generación de problemas y la
-  traducción a HPDL para SIADEX.
+  validación de sus planes (y cómo instalar pandaPIparser), la generación de problemas y las
+  traducciones entre HDDL y HPDL (SIADEX).
 
 ## Desarrollo
 

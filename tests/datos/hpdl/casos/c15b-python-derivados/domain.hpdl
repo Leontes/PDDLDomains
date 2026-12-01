@@ -1,0 +1,33 @@
+; derivados con código Python (las variables libres llegan como listas que el
+; código rellena); siadex.add_literal; asignar a una función Python.
+(define (domain pythonderivados)
+  (:requirements :typing :htn-expansion :fluents :derived-predicates)
+  (:types obj)
+  (:constants a b c - obj)
+  (:predicates (p ?x - obj) (q ?x - obj) (vecino ?x ?y - obj) (positivo ?x - obj) (hecho))
+  (:functions
+    (doble ?n) { return ?n * 2 }
+    (meter ?x) {
+import siadex
+siadex.add_literal(("q", ?x))
+return 1
+}
+  )
+  (:derived (vecino ?x ?y - obj) {
+?y.append("b")
+?y.append("c")
+return 1
+})
+  (:derived (positivo ?x - obj) { return ?x == "a" })
+  (:action marcar :parameters (?y - obj) :precondition () :effect (p ?y))
+  (:task VECINOS :parameters ()
+    (:method m :precondition (vecino a ?y) :tasks ((marcar ?y))))
+  (:task VECINOS2 :parameters ()
+    (:method m :precondition (and (vecino a ?y) (p ?y)) :tasks ((marcar ?y))))
+  (:action ok-positivo :parameters (?x - obj) :precondition (positivo ?x) :effect (hecho))
+  (:action ok-meter :parameters () :precondition (= (meter b) 1) :effect (hecho))
+  (:action ok-q :parameters () :precondition (q b) :effect (hecho))
+  (:action asignar :parameters () :precondition () :effect (assign (doble 1) 5))
+  (:action vale5 :parameters () :precondition (= (doble 1) 5) :effect (hecho))
+  (:action vale2 :parameters () :precondition (= (doble 1) 2) :effect (hecho))
+)

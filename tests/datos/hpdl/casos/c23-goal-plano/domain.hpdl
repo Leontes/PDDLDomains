@@ -1,0 +1,6 @@
+; (:goal ...) plano
+(define (domain goalplano)
+  (:requirements :typing :htn-expansion)
+  (:predicates (hecho))
+  (:action a :parameters () :precondition () :effect (hecho))
+)

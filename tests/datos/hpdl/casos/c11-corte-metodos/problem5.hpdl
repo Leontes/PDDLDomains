@@ -1,0 +1,5 @@
+(define (problem p5) (:domain cortemetodos)
+  (:objects x1 x2 - obj)
+  (:init (p x1) (p x2) (bueno x2))
+  (:tasks-goal :tasks ((SIN)))
+)

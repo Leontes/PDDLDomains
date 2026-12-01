@@ -86,6 +86,7 @@ de HTN que no están traducidos, cada uno con sus propias condiciones.
 
 `scripts/build_siadex.sh` clona y compila en `tools/HPDL-Planner` el planificador
 [SIADEX](https://github.com/UGR-IntelligentSystemsGroup/HPDL-Planner) (HPDL-Planner), que no
-tiene licencia: no se copia nada suyo en este repositorio ni se distribuye con él. El traductor
-de HDDL a HPDL y el conversor de sus planes están escritos a partir de su comportamiento
-observado (los ficheros que lee y la salida que escribe), no de su código.
+tiene licencia: no se copia nada suyo en este repositorio ni se distribuye con él. Los
+traductores entre HDDL y HPDL, el lector de HPDL y el conversor de sus planes están escritos a
+partir de su comportamiento observado (los ficheros que lee y la salida que escribe) y de la
+sintaxis de HPDL (su manual y su gramática), sin copiar nada de su código.

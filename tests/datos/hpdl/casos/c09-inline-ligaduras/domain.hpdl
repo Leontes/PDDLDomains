@@ -1,0 +1,9 @@
+; ligaduras de una inline
+(define (domain inlineligaduras)
+  (:requirements :typing :htn-expansion)
+  (:types obj)
+  (:predicates (p ?x - obj) (bueno ?x - obj) (usado ?x - obj))
+  (:action usar :parameters (?x - obj) :precondition (bueno ?x) :effect (usado ?x))
+  (:task T :parameters ()
+    (:method m :precondition () :tasks ((:inline (p ?x) ()) (usar ?x))))
+)

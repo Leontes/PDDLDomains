@@ -1,0 +1,5 @@
+(define (problem p1) (:domain actionduracion)
+  (:objects)
+  (:init (p))
+  (:tasks-goal :tasks ((correr)))
+)

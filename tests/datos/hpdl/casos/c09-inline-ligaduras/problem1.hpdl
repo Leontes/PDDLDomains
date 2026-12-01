@@ -1,0 +1,5 @@
+(define (problem p1) (:domain inlineligaduras)
+  (:objects x1 x2 - obj)
+  (:init (p x1) (p x2) (bueno x1))
+  (:tasks-goal :tasks ((T)))
+)

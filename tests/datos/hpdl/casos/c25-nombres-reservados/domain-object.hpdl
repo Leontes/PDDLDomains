@@ -1,0 +1,9 @@
+; Nombres: ¿se puede usar "object" como predicado y como constante?
+(define (domain nombres)
+  (:requirements :typing :htn-expansion)
+  (:types cosa)
+  (:constants object - cosa)
+  (:predicates (object ?x - cosa) (hecho))
+  (:action a :parameters (?x - cosa) :precondition () :effect (object ?x))
+  (:action b :parameters (?x - cosa) :precondition (object ?x) :effect (hecho))
+)

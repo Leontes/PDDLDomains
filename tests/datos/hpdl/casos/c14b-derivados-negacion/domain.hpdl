@@ -1,0 +1,11 @@
+; derivado con negación de un predicado simple, y con forall
+(define (domain derivadosneg)
+  (:requirements :typing :htn-expansion :derived-predicates :negative-preconditions :universal-preconditions)
+  (:types nodo)
+  (:predicates (enlace ?x ?y - nodo) (tiene ?x - nodo) (aislado ?x - nodo) (solo ?x - nodo) (hecho))
+  (:derived (aislado ?x - nodo) (not (tiene ?x)))
+  (:derived (solo ?x - nodo) (forall (?y - nodo) (not (enlace ?x ?y))))
+  (:action marcar :parameters (?x - nodo) :precondition (aislado ?x) :effect (hecho))
+  (:action marcar2 :parameters (?x - nodo) :precondition (solo ?x) :effect (hecho))
+  (:action marcar3 :parameters (?x - nodo) :precondition (not (tiene ?x)) :effect (hecho))
+)

@@ -1,0 +1,9 @@
+; una restricción delante de varias tareas, ¿vale para cada una o para el tramo entero?
+(define (domain varias)
+  (:requirements :typing :htn-expansion :durative-actions)
+  (:predicates (hecho-a) (hecho-b))
+  (:durative-action a :parameters () :duration (= ?duration 5)
+    :condition () :effect (at end (hecho-a)))
+  (:durative-action b :parameters () :duration (= ?duration 5)
+    :condition () :effect (at end (hecho-b)))
+)

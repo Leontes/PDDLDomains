@@ -1,0 +1,9 @@
+; Nombres: ¿se puede usar "end" como predicado y como constante?
+(define (domain nombres)
+  (:requirements :typing :htn-expansion)
+  (:types cosa)
+  (:constants end - cosa)
+  (:predicates (end ?x - cosa) (hecho))
+  (:action a :parameters (?x - cosa) :precondition () :effect (end ?x))
+  (:action b :parameters (?x - cosa) :precondition (end ?x) :effect (hecho))
+)

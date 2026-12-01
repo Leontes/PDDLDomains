@@ -1,0 +1,5 @@
+(define (problem p5) (:domain traduccion)
+  (:objects s1 - sitio p1 - pieza)
+  (:init (en s1) (en p1))
+  (:tasks-goal :tasks ( (CONTIPO) ))
+)

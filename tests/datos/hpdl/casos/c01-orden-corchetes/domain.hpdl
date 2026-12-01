@@ -1,0 +1,8 @@
+; qué orden elige SIADEX con [ ], < > y ( ) cuando no hay restricciones.
+(define (domain orden)
+  (:requirements :typing :htn-expansion)
+  (:predicates (hecho-a) (hecho-b) (hecho-c))
+  (:action a :parameters () :precondition () :effect (hecho-a))
+  (:action b :parameters () :precondition () :effect (hecho-b))
+  (:action c :parameters () :precondition () :effect (hecho-c))
+)

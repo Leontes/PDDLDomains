@@ -1,0 +1,5 @@
+(define (problem p7) (:domain python)
+  (:objects)
+  (:init (p a) (p c))
+  (:tasks-goal :tasks ((ok-cuenta)))
+)

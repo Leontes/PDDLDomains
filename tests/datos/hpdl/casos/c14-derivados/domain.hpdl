@@ -1,0 +1,11 @@
+; :derived recursivo y con negación
+(define (domain derivados)
+  (:requirements :typing :htn-expansion :derived-predicates :negative-preconditions :existential-preconditions)
+  (:types nodo)
+  (:predicates (enlace ?x ?y - nodo) (camino ?x ?y - nodo) (aislado ?x - nodo) (hecho))
+  (:derived (camino ?x ?y - nodo) (enlace ?x ?y))
+  (:derived (camino ?x ?y - nodo) (exists (?z - nodo) (and (enlace ?x ?z) (camino ?z ?y))))
+  (:derived (aislado ?x - nodo) (not (exists (?y - nodo) (enlace ?x ?y))))
+  (:action ir :parameters (?x ?y - nodo) :precondition (camino ?x ?y) :effect (hecho))
+  (:action marcar :parameters (?x - nodo) :precondition (aislado ?x) :effect (hecho))
+)

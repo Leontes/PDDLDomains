@@ -1,0 +1,5 @@
+(define (problem p6) (:domain varias)
+  (:objects)
+  (:init)
+  (:tasks-goal :tasks ( (a) ((= ?start 10) (b)) ))
+)

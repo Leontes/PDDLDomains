@@ -1,0 +1,43 @@
+; funciones con código Python.
+(define (domain python)
+  (:requirements :typing :htn-expansion :fluents)
+  (:PyInit {
+K = 7
+})
+  (:types obj)
+  (:constants a b c - obj)
+  (:predicates (p ?x - obj) (hecho))
+  (:functions
+    (doble ?n) { return ?n * 2 }
+    (esstr ?x) { return isinstance(?x, str) }
+    (esfloat ?n) { return isinstance(?n, float) }
+    (largo ?x) { return len(?x) }
+    (literal ?x) { return len("?x") }
+    (konst) { return K }
+    (cuenta) {
+import siadex
+return len(siadex.get_lunifiers(("p", None)))
+}
+    (nombre ?x) { return ?x }
+    (vecinos ?x ?y) {
+?y.append("b")
+?y.append("c")
+return 1
+}
+    (valor ?x - obj)
+  )
+  (:action ok-doble :parameters () :precondition (= (doble 21) 42) :effect (hecho))
+  (:action ok-esstr :parameters () :precondition (= (esstr a) 1) :effect (hecho))
+  (:action ok-esfloat :parameters () :precondition (= (esfloat 3) 1) :effect (hecho))
+  (:action ok-largo :parameters (?x - obj) :precondition (= (largo ?x) 1) :effect (hecho))
+  (:action ok-literal :parameters (?x - obj) :precondition (= (literal ?x) 2) :effect (hecho))
+  (:action ok-konst :parameters () :precondition (= (konst) 7) :effect (hecho))
+  (:action ok-cuenta :parameters () :precondition (= (cuenta) 2) :effect (hecho))
+  (:action ok-nombre :parameters () :precondition (= (nombre a) 0) :effect (hecho))
+  (:action marcar :parameters (?y - obj) :precondition () :effect (p ?y))
+  (:task VECINOS :parameters ()
+    (:method m :precondition (vecinos a ?y) :tasks ((marcar ?y))))
+  (:task VECINOS2 :parameters ()
+    (:method m :precondition (and (vecinos a ?y) (p ?y)) :tasks ((marcar ?y))))
+  (:action asignar :parameters () :precondition () :effect (assign (doble 1) 5))
+)

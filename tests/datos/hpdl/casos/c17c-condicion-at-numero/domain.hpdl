@@ -1,0 +1,9 @@
+; condición en un instante intermedio, (at 2 literal).
+(define (domain condicion-at)
+  (:requirements :typing :htn-expansion :durative-actions)
+  (:predicates (s) (hecho-f))
+  (:durative-action f :parameters () :duration (= ?duration 10)
+    :condition (at 2 (s)) :effect (at end (hecho-f)))
+  (:durative-action poner-s :parameters () :duration (= ?duration 7)
+    :condition () :effect (at end (s)))
+)

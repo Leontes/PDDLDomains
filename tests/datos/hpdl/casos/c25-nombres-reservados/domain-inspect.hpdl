@@ -1,0 +1,9 @@
+; Nombres: ¿se puede usar "inspect" como predicado y como constante?
+(define (domain nombres)
+  (:requirements :typing :htn-expansion)
+  (:types cosa)
+  (:constants inspect - cosa)
+  (:predicates (inspect ?x - cosa) (hecho))
+  (:action a :parameters (?x - cosa) :precondition () :effect (inspect ?x))
+  (:action b :parameters (?x - cosa) :precondition (inspect ?x) :effect (hecho))
+)

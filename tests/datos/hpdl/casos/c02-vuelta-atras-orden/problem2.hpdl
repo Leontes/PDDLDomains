@@ -1,0 +1,5 @@
+(define (problem p2) (:domain vuelta)
+  (:objects)
+  (:init)
+  (:tasks-goal :tasks [ (b) (a) ])
+)

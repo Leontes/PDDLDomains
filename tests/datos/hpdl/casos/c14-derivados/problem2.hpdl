@@ -1,0 +1,5 @@
+(define (problem p2) (:domain derivados)
+  (:objects a b c d e - nodo)
+  (:init (enlace a b) (enlace b c) (enlace c d))
+  (:tasks-goal :tasks ((ir a e)))
+)

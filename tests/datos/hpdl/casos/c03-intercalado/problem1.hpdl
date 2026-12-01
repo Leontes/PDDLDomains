@@ -1,0 +1,5 @@
+(define (problem p1) (:domain intercalado)
+  (:objects)
+  (:init)
+  (:tasks-goal :tasks [ (TA) (TB) ])
+)

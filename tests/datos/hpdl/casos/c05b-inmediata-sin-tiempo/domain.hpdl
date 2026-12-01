@@ -1,0 +1,11 @@
+; con ! en a2, ¿se impide intercalar b1 entre a1 y a2? El único orden válido es a1 b1 a2 b2.
+(define (domain inmediata-sin-tiempo)
+  (:requirements :typing :htn-expansion)
+  (:predicates (h-a1) (h-a2) (h-b1) (h-b2))
+  (:action a1 :parameters () :precondition () :effect (h-a1))
+  (:action b1 :parameters () :precondition (h-a1) :effect (h-b1))
+  (:action a2 :parameters () :precondition (h-b1) :effect (h-a2))
+  (:action b2 :parameters () :precondition (h-a2) :effect (h-b2))
+  (:task TA :parameters () (:method m :precondition () :tasks ((a1) !(a2))))
+  (:task TB :parameters () (:method m :precondition () :tasks ((b1) (b2))))
+)

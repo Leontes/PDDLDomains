@@ -1,0 +1,22 @@
+; landmarks guardados desde el efecto de una acción primitiva (ejemplo 20, acción b).
+; c guarda su ?start al empezar. Si después se añade d con ! detrás de c, c se retrasa de 20
+; a 25. Si el fluente guarda una referencia, b (sincronizada) empieza en 25; si guarda el
+; valor del momento, en 20.
+(define (domain landmarksaccion)
+  (:requirements :typing :htn-expansion :durative-actions :fluents :timed-initial-literals)
+  (:predicates (abierto) (abierto2) (hecho-b) (hecho-c) (hecho-d))
+  (:functions (inicio-c))
+  (:durative-action b :parameters () :duration (= ?duration 5)
+    :condition () :effect (at end (hecho-b)))
+  (:durative-action c :parameters () :duration (= ?duration 5)
+    :condition (at start (abierto))
+    :effect (and (at start (assign (inicio-c) ?start)) (at end (hecho-c))))
+  (:durative-action d :parameters () :duration (= ?duration 5)
+    :condition (at start (abierto2)) :effect (at end (hecho-d)))
+  ; PUSH se expande después de SYNC y obliga a c a empezar a la vez que d (desde 30).
+  ; Con referencia: c, b y d en 30. Con valor: b ya quedó en 20 y no hay plan.
+  (:task PUSH :parameters ()
+    (:method m :precondition () :tasks (((= ?start (inicio-c)) (d)))))
+  (:task SYNC :parameters ()
+    (:method m :precondition () :tasks (((= ?start (inicio-c)) (b)))))
+)

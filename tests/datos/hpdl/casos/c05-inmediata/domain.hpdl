@@ -1,0 +1,9 @@
+; ¿! t obliga a que t empiece justo cuando acaba la anterior? b no puede empezar antes de 20.
+(define (domain inmediata)
+  (:requirements :typing :htn-expansion :durative-actions :timed-initial-literals)
+  (:predicates (hecho-a) (hecho-b) (abierto))
+  (:durative-action a :parameters () :duration (= ?duration 5)
+    :condition () :effect (at end (hecho-a)))
+  (:durative-action b :parameters () :duration (= ?duration 5)
+    :condition (at start (abierto)) :effect (at end (hecho-b)))
+)

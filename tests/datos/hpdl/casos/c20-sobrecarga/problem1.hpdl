@@ -1,0 +1,5 @@
+(define (problem p1) (:domain sobrecarga)
+  (:objects x y)
+  (:init (= (distancia x y) 3))
+  (:tasks-goal :tasks ((a2 x y)))
+)

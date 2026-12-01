@@ -6,7 +6,8 @@ El catálogo trae los benchmarks jerárquicos de las IPC de 2020 y 2023 en HDDL,
 jerárquica de PDDL: tareas abstractas (`:task`), métodos que las descomponen (`:method`) y,
 en cada problema, una red de tareas inicial (`:htn`). Las herramientas del repositorio los
 leen, los clasifican, los revisan, validan sus planes, generan problemas nuevos con su plan,
-sacan trazas de sus planes y los traducen a HPDL para el planificador SIADEX.
+sacan trazas de sus planes y los traducen a HPDL, el lenguaje del planificador SIADEX (y de
+HPDL a HDDL).
 
 ```bash
 pddldomains list --type hierarchical                      # las colecciones jerárquicas
@@ -370,6 +371,61 @@ menos de un minuto; pcp, a los diez, o sin límite de profundidad, sin tiempo).
 - **`(not (exists …))` falla siempre** (T4), y una comparación o una negación con una variable
   libre no la liga (T6).
 
+### De HPDL a HDDL
+
+`pddldomains translate --to hddl` lee HPDL (un dominio con sus problemas) y lo traduce a HDDL.
+La semántica es la del manual de HPDL, o la de PDDL donde SIADEX tiene un fallo: el HDDL
+admite todos los planes que encontraría SIADEX y, donde SIADEX poda la búsqueda, también
+otros, y se avisa.
+
+```bash
+pddldomains translate --to hddl DOMINIO.hpdl PROBLEMA.hpdl... -o DIR
+pddldomains translate plan --from hddl plan.txt --map DIR/traduccion.json   # vuelta al HPDL
+```
+
+El lector entiende todo HPDL: redes en árbol con secuencias, `[ ]`, `< >`, `! t`, inlines y
+restricciones temporales; cortes, `:random`, `:sortby`, `bind` y `:print`; código Python entre
+llaves y `:PyInit`; `:customization`, `:meta` y `:tag`; acciones durativas y literales
+temporizados (`(between 10 and 20 and every 5 (p))`). La traducción sigue estas reglas:
+
+| Regla | Qué hace |
+|-------|----------|
+| H1. Métodos | `(:method m …)` de la tarea `t` pasa a `(:method t__m …)`. Sus parámetros son los de `t` más las variables libres, con el tipo de su anotación (`?x - T`) o, si no la tiene, el más estrecho de las firmas de los predicados, funciones y subtareas donde aparece (`object` si no se puede inferir). |
+| H2. Redes | Una secuencia pasa a `:ordered-subtasks`; con bloques sin orden, a `:subtasks` con `:ordering`. Con `[ ]` el HDDL admite órdenes que SIADEX no prueba, y `! t` pierde la inmediatez: se avisa. Las restricciones temporales dan error (fase 3). |
+| H3. Inlines | `(:inline φ ε)` pasa a una acción `hddl_inline_<k>`, con precondición φ, efecto ε y sus variables libres como parámetros (en la red objetivo, también los objetos del problema que usa). `(:!inline φ ε)`, que según el manual nunca falla, pasa a una acción sin precondición y con efecto `(when φ ε)`. Una inline vacía se quita. |
+| H4. Control de la búsqueda | Los cortes (`(! φ)` y `(! (:method …) …)`), `:random`, `:sortby` y `:print` se quitan, con un aviso. |
+| H5. `bind` | Un fluente de objeto `f` pasa a un predicado `(f args ?v)`: `(bind ?v (f args))` y `(= ?v (f args))` pasan a `(f args ?v)`, y `(assign (f args) x)` borra el valor anterior y añade `(f args x)`. Con un fluente numérico, error (solo se podría en HDDL 2.1). |
+| H6. Python | Las funciones y los derivados con código Python, y `:PyInit`, dan error. |
+| H7. `:maintain` | `(:maintain (P a))` hace cierto `(P a)` y lo protege con `(hddl_protected_P a)`; una acción que borra `P` exige que no esté protegido, y `(not (:maintain (P a)))` quita la protección (SIADEX no protege, que es otro de sus fallos). |
+| H8. Tiempo | Las acciones durativas, `:customization`, las condiciones y efectos temporales y los literales temporizados dan error (fase 3). |
+| H9. Problema | `:tasks-goal` pasa a `:htn`, con las variables de la red en `:parameters` (con el tipo inferido); un `:goal`, a `:goal`. |
+| H10. Requisitos | Al revés que en T1 (`:htn-expansion` pasa a `:hierarchy`), más los que exige lo que se escribe. |
+
+Además:
+
+- **Nombres.** HPDL no distingue mayúsculas en ASCII: cada nombre se escribe como se declaró,
+  y las variables, en minúsculas. Un nombre que HDDL no admite (con letras no ASCII, por
+  ejemplo) es un error.
+- **Derivados.** HDDL no tiene predicados derivados (y pandaPIparser no los lee): un derivado
+  se sustituye por su definición donde se usa, con sus otras variables en un `exists`. Uno
+  recursivo da error.
+- **Variables libres en una acción.** HPDL deja que la precondición de una acción ligue
+  variables que no son parámetros. Si no salen en el efecto, pasan a un `exists`; si salen,
+  es un error.
+- **El rodeo de T4.** Las adiciones y los borrados condicionados que pone la traducción a HPDL
+  vuelven a ser efectos simples, que en PDDL significan lo mismo (y pandaPIparser no admite
+  `=` en la condición de un `when`).
+
+El mapa (`traduccion.json`, con `"from": "hpdl"`) guarda de cada método HDDL su tarea y su
+nombre original, las acciones de las inlines, los predicados que se crean, los fluentes que
+pasan a predicados y los avisos. `translate plan --from hddl` lo usa para devolver un plan del
+HDDL traducido a los nombres del HPDL: quita las acciones de las inlines y devuelve a cada
+método su nombre.
+
+De ida y vuelta (HDDL → HPDL → HDDL), las 38 colecciones de HDDL clásico dan el mismo modelo:
+las mismas tareas, y en cada método las mismas subtareas con el mismo orden; solo cambian los
+nombres de los métodos y lo auxiliar. pandaPIparser lee todas las traducciones.
+
 ## Desde Python
 
 ```python
@@ -394,4 +450,13 @@ hpdl, mapa = translate_domain(
 )
 problema = translate_problem(texto_problema, texto_dominio, mapa)
 plan = siadex_plan(salida_siadex, mapa)  # un HTNPlan; plan.text(), en el formato de las IPC
+```
+
+Y de HPDL a HDDL:
+
+```python
+from pddldomains.hpdl import translate_hpdl_domain, translate_hpdl_problem
+
+hddl, mapa = translate_hpdl_domain(texto_hpdl, problems={"p01": texto_problema})
+problema = translate_hpdl_problem(texto_problema, texto_hpdl, mapa, name="p01")
 ```

@@ -1,0 +1,7 @@
+; :!inline frente a :inline
+(define (domain inlinecorte)
+  (:requirements :typing :htn-expansion :negative-preconditions)
+  (:predicates (falso) (marca) (hecho))
+  (:action a :parameters () :precondition () :effect (hecho))
+  (:action b :parameters () :precondition (marca) :effect (hecho))
+)

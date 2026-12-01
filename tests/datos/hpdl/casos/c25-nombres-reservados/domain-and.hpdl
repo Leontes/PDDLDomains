@@ -1,0 +1,9 @@
+; Nombres: ¿se puede usar "and" como predicado y como constante?
+(define (domain nombres)
+  (:requirements :typing :htn-expansion)
+  (:types cosa)
+  (:constants and - cosa)
+  (:predicates (and ?x - cosa) (hecho))
+  (:action a :parameters (?x - cosa) :precondition () :effect (and ?x))
+  (:action b :parameters (?x - cosa) :precondition (and ?x) :effect (hecho))
+)

@@ -1,0 +1,5 @@
+(define (problem p3) (:domain varias)
+  (:objects)
+  (:init)
+  (:tasks-goal :tasks ( (<= ?duration 8) (a) (b) ))
+)

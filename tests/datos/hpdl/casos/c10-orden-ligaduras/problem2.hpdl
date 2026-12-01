@@ -1,0 +1,5 @@
+(define (problem p2) (:domain ordenligaduras)
+  (:objects a b c d - obj)
+  (:init (p b) (p d) (p a) (p c) (= (valor a) 1) (= (valor b) 5) (= (valor c) 5) (= (valor d) 2))
+  (:tasks-goal :tasks ((T1)))
+)

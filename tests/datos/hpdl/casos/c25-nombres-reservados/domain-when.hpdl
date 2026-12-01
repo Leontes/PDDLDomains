@@ -1,0 +1,9 @@
+; Nombres: ¿se puede usar "when" como predicado y como constante?
+(define (domain nombres)
+  (:requirements :typing :htn-expansion)
+  (:types cosa)
+  (:constants when - cosa)
+  (:predicates (when ?x - cosa) (hecho))
+  (:action a :parameters (?x - cosa) :precondition () :effect (when ?x))
+  (:action b :parameters (?x - cosa) :precondition (when ?x) :effect (hecho))
+)

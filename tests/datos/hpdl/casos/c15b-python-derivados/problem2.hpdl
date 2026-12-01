@@ -1,0 +1,5 @@
+(define (problem p2) (:domain pythonderivados)
+  (:objects)
+  (:init (p c))
+  (:tasks-goal :tasks ((VECINOS2)))
+)

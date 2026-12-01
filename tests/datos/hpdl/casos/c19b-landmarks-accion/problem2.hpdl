@@ -1,0 +1,5 @@
+(define (problem p2) (:domain landmarksaccion)
+  (:objects)
+  (:init (= (inicio-c) 0) (between 20 and 1000 (abierto)) (between 30 and 1000 (abierto2)))
+  (:tasks-goal :tasks [ ( (c) !(d) ) (SYNC) ])
+)

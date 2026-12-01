@@ -1,0 +1,7 @@
+; :action con :duration (ejemplo 17 del manual)
+(define (domain actionduracion)
+  (:requirements :typing :htn-expansion :durative-actions)
+  (:predicates (p) (q))
+  (:action correr :parameters () :duration (= ?duration 5) :precondition (p)
+    :effect (and (at start (not (p))) (at end (q))))
+)

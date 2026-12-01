@@ -1,0 +1,9 @@
+; Nombres: ¿se puede usar "method" como predicado y como constante?
+(define (domain nombres)
+  (:requirements :typing :htn-expansion)
+  (:types cosa)
+  (:constants method - cosa)
+  (:predicates (method ?x - cosa) (hecho))
+  (:action a :parameters (?x - cosa) :precondition () :effect (method ?x))
+  (:action b :parameters (?x - cosa) :precondition (method ?x) :effect (hecho))
+)

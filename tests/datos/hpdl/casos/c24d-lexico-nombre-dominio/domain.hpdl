@@ -1,0 +1,10 @@
+; El dominio se llama Léxico y el problema LÉXICO: SIADEX no los iguala (solo ignora la caja en ASCII).
+; Léxico: mayúsculas, tildes y eñes
+(define (domain Léxico)
+  (:requirements :typing :htn-expansion)
+  (:types Niño)
+  (:constants Peña - niño)
+  (:predicates (Dormido ?n - niño))
+  (:ACTION Acostar :parameters (?N - Niño) :precondition () :effect (dormido ?n))
+  (:task Acostar-Todos :parameters () (:method único :precondition () :tasks ((acostar Peña))))
+)

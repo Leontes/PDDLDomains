@@ -1,0 +1,5 @@
+(define (problem p3) (:domain solape)
+  (:objects)
+  (:init)
+  (:tasks-goal :tasks [ (a) (c) ])
+)

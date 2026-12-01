@@ -1,0 +1,6 @@
+(define (problem p2) (:domain goalplano)
+  (:objects)
+  (:init)
+  (:tasks-goal :tasks ((a)))
+  (:goal (hecho))
+)

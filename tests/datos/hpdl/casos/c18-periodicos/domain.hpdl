@@ -1,0 +1,10 @@
+; literales periódicos. abierto: (between 10 and 20 and every 5).
+; Si every es el hueco: [10,20], [25,35], [40,50]...  Si es el periodo: [10,20], [15,25], [20,30]...
+(define (domain periodicos)
+  (:requirements :typing :htn-expansion :durative-actions :timed-initial-literals)
+  (:predicates (abierto) (cerrado-luego) (hecho))
+  (:durative-action usar :parameters () :duration (= ?duration 1)
+    :condition (at start (abierto)) :effect (at end (hecho)))
+  (:durative-action usar2 :parameters () :duration (= ?duration 1)
+    :condition (at start (cerrado-luego)) :effect (at end (hecho)))
+)

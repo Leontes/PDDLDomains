@@ -1,0 +1,9 @@
+; efecto en un instante intermedio, (at 3 literal). Fallo del parser con "at <número>".
+(define (domain efecto-at)
+  (:requirements :typing :htn-expansion :durative-actions)
+  (:predicates (r) (hecho-d))
+  (:durative-action c :parameters () :duration (= ?duration 10)
+    :condition () :effect (at 3 (r)))
+  (:durative-action d :parameters () :duration (= ?duration 1)
+    :condition (at start (r)) :effect (at end (hecho-d)))
+)

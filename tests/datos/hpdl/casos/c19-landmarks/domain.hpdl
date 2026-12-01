@@ -1,0 +1,18 @@
+; ¿guardar ?start en un fluente guarda una referencia al punto de tiempo o su valor?
+; X empieza con una inline que guarda su ?start y luego hace c, que no puede empezar antes
+; de 20. Si se guarda una referencia, b (sincronizada con ese valor) empieza en 20; si se
+; guarda el valor del momento, empieza en 0.
+(define (domain landmarks)
+  (:requirements :typing :htn-expansion :durative-actions :fluents :timed-initial-literals)
+  (:predicates (abierto) (hecho-b) (hecho-c))
+  (:functions (inicio-x))
+  (:durative-action b :parameters () :duration (= ?duration 5)
+    :condition () :effect (at end (hecho-b)))
+  (:durative-action c :parameters () :duration (= ?duration 5)
+    :condition (at start (abierto)) :effect (at end (hecho-c)))
+  (:task X :parameters ()
+    (:method m :precondition ()
+      :tasks ((:inline () (assign (inicio-x) ?start)) (c))))
+  (:task SYNC :parameters ()
+    (:method m :precondition () :tasks (((= ?start (inicio-x)) (b)))))
+)

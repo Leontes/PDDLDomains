@@ -1,0 +1,9 @@
+; :maintain en un dominio temporal
+(define (domain mantenertemporal)
+  (:requirements :typing :htn-expansion :durative-actions)
+  (:predicates (m) (hecho))
+  (:durative-action proteger :parameters () :duration (= ?duration 1)
+    :condition () :effect (at end (:maintain (m))))
+  (:durative-action borrar :parameters () :duration (= ?duration 1)
+    :condition () :effect (at start (not (m))))
+)

@@ -1,0 +1,9 @@
+; Nombres: ¿se puede usar "p" como predicado y como constante?
+(define (domain nombres)
+  (:requirements :typing :htn-expansion)
+  (:types cosa)
+  (:constants p - cosa)
+  (:predicates (p ?x - cosa) (hecho))
+  (:action a :parameters (?x - cosa) :precondition () :effect (p ?x))
+  (:action b :parameters (?x - cosa) :precondition (p ?x) :effect (hecho))
+)

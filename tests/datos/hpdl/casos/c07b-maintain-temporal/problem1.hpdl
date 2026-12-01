@@ -1,0 +1,5 @@
+(define (problem p1) (:domain mantenertemporal)
+  (:objects)
+  (:init)
+  (:tasks-goal :tasks ((proteger) (borrar)))
+)

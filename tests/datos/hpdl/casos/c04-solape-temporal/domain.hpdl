@@ -1,0 +1,12 @@
+; ¿se solapan en el tiempo acciones durativas sin orden entre sí?
+; c necesita lo que a produce al final (enlace causal).
+(define (domain solape)
+  (:requirements :typing :htn-expansion :durative-actions)
+  (:predicates (hecho-a) (hecho-b) (hecho-c))
+  (:durative-action a :parameters () :duration (= ?duration 5)
+    :condition () :effect (at end (hecho-a)))
+  (:durative-action b :parameters () :duration (= ?duration 5)
+    :condition () :effect (at end (hecho-b)))
+  (:durative-action c :parameters () :duration (= ?duration 5)
+    :condition (at start (hecho-a)) :effect (at end (hecho-c)))
+)

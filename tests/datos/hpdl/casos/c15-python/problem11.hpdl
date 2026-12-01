@@ -1,0 +1,5 @@
+(define (problem p11) (:domain python)
+  (:objects)
+  (:init (p a) (p c))
+  (:tasks-goal :tasks ((asignar)))
+)

@@ -1,0 +1,9 @@
+; Nombres: ¿se puede usar "task" como predicado y como constante?
+(define (domain nombres)
+  (:requirements :typing :htn-expansion)
+  (:types cosa)
+  (:constants task - cosa)
+  (:predicates (task ?x - cosa) (hecho))
+  (:action a :parameters (?x - cosa) :precondition () :effect (task ?x))
+  (:action b :parameters (?x - cosa) :precondition (task ?x) :effect (hecho))
+)

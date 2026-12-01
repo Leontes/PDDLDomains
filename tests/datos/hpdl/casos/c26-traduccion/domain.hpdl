@@ -1,0 +1,15 @@
+; Comprobaciones para el traductor HDDL -> HPDL:
+;   problem1-2: una inline al final de la red objetivo como comprobación del :goal de estado;
+;   problem3-4: variables en la red objetivo (como :htn :parameters de HDDL);
+;   problem5: ¿?x - T dentro de un literal de una precondición restringe el tipo?
+(define (domain traduccion)
+  (:requirements :typing :htn-expansion :negative-preconditions)
+  (:types sitio - object pieza - object)
+  (:predicates (en ?x - object) (hecho ?x - object) (marcado ?x - object) (ok))
+  (:action hacer :parameters (?x - object) :precondition () :effect (hecho ?x))
+  (:action marcar :parameters (?x - object) :precondition (en ?x) :effect (marcado ?x))
+  (:task T :parameters (?x - object)
+    (:method m :precondition () :tasks ((hacer ?x))))
+  (:task CONTIPO :parameters ()
+    (:method m :precondition (en ?y - pieza) :tasks ((marcar ?y))))
+)

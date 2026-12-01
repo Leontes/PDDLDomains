@@ -1,0 +1,5 @@
+(define (problem p1) (:domain goalplano)
+  (:objects)
+  (:init)
+  (:goal (hecho))
+)

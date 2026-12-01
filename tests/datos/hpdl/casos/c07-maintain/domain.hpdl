@@ -1,0 +1,9 @@
+; :maintain. problem2: m ya era cierto antes de proteger; problem5: m era falso.
+(define (domain mantener)
+  (:requirements :typing :htn-expansion :negative-preconditions)
+  (:predicates (m) (hecho))
+  (:action proteger :parameters () :precondition () :effect (:maintain (m)))
+  (:action desproteger :parameters () :precondition () :effect (not (:maintain (m))))
+  (:action usar :parameters () :precondition (m) :effect (hecho))
+  (:action borrar :parameters () :precondition () :effect (not (m)))
+)

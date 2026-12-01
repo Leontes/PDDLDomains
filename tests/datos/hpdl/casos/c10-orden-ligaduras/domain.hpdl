@@ -1,0 +1,15 @@
+; orden de unificación
+(define (domain ordenligaduras)
+  (:requirements :typing :htn-expansion :fluents)
+  (:types obj)
+  (:predicates (p ?x - obj) (anotado ?x - obj))
+  (:functions (valor ?x - obj))
+  (:action anotar :parameters (?x - obj) :precondition () :effect (anotado ?x))
+  (:task T1 :parameters () (:method m :precondition (p ?x) :tasks ((anotar ?x))))
+  (:task T2 :parameters () (:method m
+     :precondition (:sortby ?v :desc (and (p ?x) (bind ?v (valor ?x))))
+     :tasks ((anotar ?x))))
+  (:task T3 :parameters () (:method m
+     :precondition (:sortby ?v :asc (and (p ?x) (bind ?v (valor ?x))))
+     :tasks ((anotar ?x))))
+)

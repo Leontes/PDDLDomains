@@ -1,0 +1,5 @@
+(define (problem p4) (:domain bindigualdad)
+  (:objects juan - persona)
+  (:init (= (edad juan) 40))
+  (:tasks-goal :tasks ((mover juan casa) (IGUALLIGADA juan casa)))
+)

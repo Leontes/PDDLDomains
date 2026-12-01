@@ -1,0 +1,5 @@
+(define (problem p3) (:domain orden)
+  (:objects)
+  (:init)
+  (:tasks-goal :tasks ( (a) (b) (c) ))
+)

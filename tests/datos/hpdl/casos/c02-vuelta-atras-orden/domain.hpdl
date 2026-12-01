@@ -1,0 +1,7 @@
+; si el primer orden elegido falla, ¿se prueba otro? b necesita lo que hace a.
+(define (domain vuelta)
+  (:requirements :typing :htn-expansion :negative-preconditions)
+  (:predicates (hecho-a) (hecho-b))
+  (:action a :parameters () :precondition () :effect (hecho-a))
+  (:action b :parameters () :precondition (hecho-a) :effect (hecho-b))
+)

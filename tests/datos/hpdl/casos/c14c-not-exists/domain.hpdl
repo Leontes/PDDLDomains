@@ -1,0 +1,12 @@
+; (not (exists ...)) en un derivado falló en c14; ¿y directamente en una precondición?
+(define (domain notexists)
+  (:requirements :typing :htn-expansion :derived-predicates :negative-preconditions :existential-preconditions)
+  (:types nodo)
+  (:predicates (enlace ?x ?y - nodo) (aislado ?x - nodo) (conectado ?x - nodo) (hecho))
+  (:derived (aislado ?x - nodo) (not (exists (?y - nodo) (enlace ?x ?y))))
+  (:derived (conectado ?x - nodo) (exists (?y - nodo) (enlace ?x ?y)))
+  (:action marcar :parameters (?x - nodo) :precondition (aislado ?x) :effect (hecho))
+  (:action marcar-pre :parameters (?x - nodo) :precondition (not (exists (?y - nodo) (enlace ?x ?y))) :effect (hecho))
+  (:action marcar-neg :parameters (?x - nodo) :precondition (not (conectado ?x)) :effect (hecho))
+  (:action marcar-pos :parameters (?x - nodo) :precondition (conectado ?x) :effect (hecho))
+)

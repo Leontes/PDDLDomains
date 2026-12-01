@@ -1,0 +1,5 @@
+(define (problem p1) (:domain igualdadlibre)
+  (:objects juan - persona)
+  (:init (= (posicion juan) casa) (= (edad juan) 40))
+  (:tasks-goal :tasks ((CONIGUAL juan)))
+)

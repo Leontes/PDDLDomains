@@ -1,0 +1,9 @@
+; Nombres: ¿se puede usar "start" como predicado y como constante?
+(define (domain nombres)
+  (:requirements :typing :htn-expansion)
+  (:types cosa)
+  (:constants start - cosa)
+  (:predicates (start ?x - cosa) (hecho))
+  (:action a :parameters (?x - cosa) :precondition () :effect (start ?x))
+  (:action b :parameters (?x - cosa) :precondition (start ?x) :effect (hecho))
+)

@@ -1,0 +1,9 @@
+; Nombres: ¿se puede usar "over" como predicado y como constante?
+(define (domain nombres)
+  (:requirements :typing :htn-expansion)
+  (:types cosa)
+  (:constants over - cosa)
+  (:predicates (over ?x - cosa) (hecho))
+  (:action a :parameters (?x - cosa) :precondition () :effect (over ?x))
+  (:action b :parameters (?x - cosa) :precondition (over ?x) :effect (hecho))
+)

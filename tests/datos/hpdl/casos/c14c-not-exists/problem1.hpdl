@@ -1,0 +1,5 @@
+(define (problem p1) (:domain notexists)
+  (:objects a b e - nodo)
+  (:init (enlace a b))
+  (:tasks-goal :tasks ((marcar e)))
+)

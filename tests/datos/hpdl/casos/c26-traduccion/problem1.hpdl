@@ -1,0 +1,5 @@
+(define (problem p1) (:domain traduccion)
+  (:objects a b - pieza)
+  (:init)
+  (:tasks-goal :tasks ( (T a) (:inline (hecho a) ()) ))
+)

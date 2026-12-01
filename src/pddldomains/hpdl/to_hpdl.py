@@ -1,4 +1,4 @@
-"""Traducción de HDDL a HPDL (HTN-PDDL), el lenguaje del planificador SIADEX.
+"""Traducción de HDDL a HPDL (HTN-PDDL), el lenguaje del planificador SIADEX (fase 1).
 
 HPDL describe las tareas con sus métodos dentro (``(:task t :parameters … (:method m …))``),
 las redes como árboles de secuencias ``( )``, paralelos ``[ ]`` y permutaciones ``< >``, y el

@@ -32,7 +32,7 @@ problems and obtain plan traces.
   their provenance.
 - **HPDL**: translates the hierarchical collections to HPDL, the language of the SIADEX
   planner, and SIADEX's plans back to the IPC format over the original HDDL, to validate
-  them.
+  them; and HPDL domains and problems to HDDL.
 
 ## Installation
 
@@ -161,8 +161,8 @@ enough: the paths point to this repository's catalog (or to `$PDDL_DOMINIOS`).
   problems are solvable.
 - [Traces](docs/en/traces.md): the trace format, the degradation and the simulator.
 - [HTN](docs/en/htn.md): the hierarchical collections, how the tools handle them, plan
-  validation (and how to install pandaPIparser), problem generation and the translation to
-  HPDL for SIADEX.
+  validation (and how to install pandaPIparser), problem generation and the translations
+  between HDDL and HPDL (SIADEX).
 
 ## Development
 

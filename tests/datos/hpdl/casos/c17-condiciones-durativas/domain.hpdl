@@ -1,0 +1,18 @@
+; ¿qué condiciones temporales respeta SIADEX en la práctica?
+(define (domain condiciones)
+  (:requirements :typing :htn-expansion :durative-actions :negative-preconditions)
+  (:predicates (p) (q) (r) (s) (hecho-a) (hecho-b) (hecho-d) (hecho-e) (hecho-f))
+  ; over all: quitar no debería poder borrar p mientras dura a
+  (:durative-action a :parameters () :duration (= ?duration 10)
+    :condition (over all (p)) :effect (at end (hecho-a)))
+  (:durative-action quitar :parameters () :duration (= ?duration 1)
+    :condition () :effect (at start (not (p))))
+  ; at end: b necesita q al acabar; poner-q la da a los 20
+  (:durative-action b :parameters () :duration (= ?duration 10)
+    :condition (at end (q)) :effect (at end (hecho-b)))
+  (:durative-action poner-q :parameters () :duration (= ?duration 20)
+    :condition () :effect (at end (q)))
+  ; between: con "at <número>" no parsea (fallo de AtExpected), así que se prueba between at start and at end
+  (:durative-action e :parameters () :duration (= ?duration 10)
+    :condition (between at start and at end (p)) :effect (at end (hecho-e)))
+)

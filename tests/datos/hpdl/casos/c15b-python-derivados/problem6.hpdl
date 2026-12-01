@@ -1,0 +1,5 @@
+(define (problem p6) (:domain pythonderivados)
+  (:objects)
+  (:init (p c))
+  (:tasks-goal :tasks ((asignar) (vale5)))
+)

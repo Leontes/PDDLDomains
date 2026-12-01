@@ -1,0 +1,5 @@
+(define (problem p3) (:domain inmediata)
+  (:objects)
+  (:init (between 20 and 1000 (abierto)))
+  (:tasks-goal :tasks ( (a) ! (b) ))
+)

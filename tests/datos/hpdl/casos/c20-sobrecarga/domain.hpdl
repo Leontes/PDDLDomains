@@ -1,0 +1,8 @@
+; misma función con dos aridades, usadas en precondiciones
+(define (domain sobrecarga)
+  (:requirements :typing :htn-expansion :fluents)
+  (:predicates (hecho))
+  (:functions (distancia ?a ?b ?c ?d) { return 1 } (distancia ?a ?b))
+  (:action a4 :parameters (?a ?b ?c ?d) :precondition (> (distancia ?a ?b ?c ?d) 0) :effect (hecho))
+  (:action a2 :parameters (?a ?b) :precondition (= (distancia ?a ?b) 3) :effect (hecho))
+)

@@ -1,0 +1,6 @@
+; Fallo del parser: (at 20 literal) en :init.
+(define (problem p1) (:domain inmediata)
+  (:objects)
+  (:init (at 20 (abierto)))
+  (:tasks-goal :tasks ( (b) ))
+)

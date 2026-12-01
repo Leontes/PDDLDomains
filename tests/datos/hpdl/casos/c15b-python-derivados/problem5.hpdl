@@ -1,0 +1,5 @@
+(define (problem p5) (:domain pythonderivados)
+  (:objects)
+  (:init (p c))
+  (:tasks-goal :tasks ((ok-meter) (ok-q)))
+)

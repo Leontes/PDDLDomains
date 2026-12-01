@@ -1,0 +1,5 @@
+(define (problem p1) (:domain aleatorio)
+  (:objects)
+  (:init )
+  (:tasks-goal :tasks ((T) (T) (T) (T) (T) (T)))
+)

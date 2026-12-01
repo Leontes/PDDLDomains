@@ -1,0 +1,5 @@
+(define (problem p4) (:domain condiciones)
+  (:objects)
+  (:init (p))
+  (:tasks-goal :tasks [ (e) (quitar) ])
+)
