@@ -1,0 +1,22 @@
+==>
+7 drive truck_0 city_loc_2 city_loc_1
+8 pick_up truck_0 city_loc_1 package_0 capacity_0 capacity_1
+9 drive truck_0 city_loc_1 city_loc_0
+10 drop truck_0 city_loc_0 package_0 capacity_0 capacity_1
+15 drive truck_0 city_loc_0 city_loc_1
+16 pick_up truck_0 city_loc_1 package_1 capacity_0 capacity_1
+17 drive truck_0 city_loc_1 city_loc_2
+18 drop truck_0 city_loc_2 package_1 capacity_0 capacity_1
+root 1 2
+1 deliver package_0 city_loc_0 -> m_deliver_ordering_0 3 4 5 6
+3 get_to truck_0 city_loc_1 -> m_drive_to_ordering_0 7
+4 load truck_0 city_loc_1 package_0 -> m_load_ordering_0 8
+5 get_to truck_0 city_loc_0 -> m_drive_to_ordering_0 9
+6 unload truck_0 city_loc_0 package_0 -> m_unload_ordering_0 10
+2 deliver package_1 city_loc_2 -> m_deliver_ordering_0 11 12 13 14
+11 get_to truck_0 city_loc_1 -> m_drive_to_ordering_0 15
+12 load truck_0 city_loc_1 package_1 -> m_load_ordering_0 16
+13 get_to truck_0 city_loc_2 -> m_drive_to_ordering_0 17
+14 unload truck_0 city_loc_2 package_1 -> m_unload_ordering_0 18
+<==
+; cost = 8 (unit cost)

@@ -336,6 +336,10 @@ def validate_htn(
         return verify_internal(domain, problem, plan)
     if not plan.exists():
         return ValResult("error", _("no existe el plan {path}", path=plan))
+    broken = _plan_structure(plan)
+    if broken is not None:
+        # pandaPIparser revienta (segmentation fault) con un plan así: se rechaza antes.
+        return ValResult("invalid", broken, tool="internal")
     process = _run(
         [str(panda), "--verify", str(domain), str(problem), str(plan)], memory_mb, timeout
     )
@@ -343,7 +347,37 @@ def validate_htn(
         return ValResult(
             "error", _("pandaPIparser no ha terminado en {seconds} s", seconds=timeout)
         )
-    return parse_htn_output(_ANSI.sub("", process.stdout + process.stderr), process.returncode)
+    result = parse_htn_output(_ANSI.sub("", process.stdout + process.stderr), process.returncode)
+    if result.valid:
+        # pandaPIparser acepta una tarea descompuesta con menos subtareas que su método (un plan
+        # al que le falta una acción): el verificador interno lo comprueba también.
+        internal = verify_internal(domain, problem, plan)
+        if internal.verdict == "invalid":
+            message = _("pandaPIparser lo acepta, pero {message}", message=internal.message)
+            return ValResult("invalid", message, output=result.output, tool="internal")
+    return result
+
+
+def _plan_structure(plan: Path) -> str | None:
+    """Lo que está mal en la estructura de un plan jerárquico (identificadores repetidos o
+    citados sin definir), o ``None``."""
+    from pddldomains.htn import PlanFormatError, read_plan
+
+    try:
+        parsed = read_plan(plan.read_text(encoding="utf-8", errors="replace"))
+    except PlanFormatError as error:
+        return _("el plan no tiene el formato de las IPC (línea {line})", line=str(error))
+    defined = [identifier for identifier, _task in parsed.actions]
+    defined += [d.id for d in parsed.decompositions]
+    repeated = sorted({i for i in defined if defined.count(i) > 1})
+    if repeated:
+        return _("el identificador {id} está repetido en el plan", id=repeated[0])
+    known = set(defined)
+    cited = [*parsed.root, *(s for d in parsed.decompositions for s in d.subtasks)]
+    for identifier in cited:
+        if identifier not in known:
+            return _("el plan cita el identificador {id}, que no define", id=identifier)
+    return None
 
 
 def verify_internal(domain: Path, problem: Path, plan: Path) -> ValResult:

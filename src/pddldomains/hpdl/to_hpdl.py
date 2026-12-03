@@ -61,6 +61,7 @@ from pddldomains.sexpr import SExpr, SList, is_number
 
 if TYPE_CHECKING:
     from pddldomains.catalog import Task
+    from pddldomains.htn import HTNPlan
 
 #: Versión del formato del mapa.
 MAP_FORMAT = 1
@@ -927,11 +928,13 @@ def translate_domain(
         else [(None, problem) for problem in problems]
     )
     parsed_problems = []
+    spellings = []
     for key, problem in named:
-        parsed, _spelled, renames = _prepare_problem(prepared, problem)
+        parsed, spelled, renames = _prepare_problem(prepared, problem)
         result.object_names.update(o.name for o in parsed.objects)
         _record_renames(result, renames, {o.name: "object" for o in parsed.objects})
         parsed_problems.append((key or parsed.name, parsed))
+        spellings.append(spelled)
     for key, parsed in parsed_problems:
         if parsed.htn and parsed.htn.parameters:
             _add_root_task(context, parsed, key)
@@ -940,7 +943,28 @@ def translate_domain(
             [_time_decimals(prepared.model, parsed) for _key, parsed in parsed_problems] or [0]
         )
         result.time_scale = max(result.time_scale, 10**decimals)
-    return _write_domain(context), result
+    text = _write_domain(context)
+    # T1: los requisitos de todo lo escrito, también en los problemas (que no los declaran).
+    problem_texts = [
+        _write_problem(_Context(prepared, options, result, frozen=True), parsed, spelled, key)
+        for (key, parsed), spelled in zip(parsed_problems, spellings, strict=True)
+    ]
+    return _declare_requirements(text, problem_texts), result
+
+
+def _declare_requirements(domain_text: str, problem_texts: Sequence[str]) -> str:
+    """El dominio traducido con los requisitos que usan él y sus problemas y no declara
+    (:mod:`pddldomains.hpdl.requirements`)."""
+    from pddldomains.hpdl.reader import read_hpdl_domain, read_hpdl_problem
+    from pddldomains.hpdl.requirements import missing_requirements
+
+    domain = read_hpdl_domain(domain_text)
+    missing = missing_requirements(domain, [read_hpdl_problem(t) for t in problem_texts])
+    if not missing:
+        return domain_text
+    first, line, rest = domain_text.split("\n", 2)
+    assert line.lstrip().startswith("(:requirements") and line.endswith(")")
+    return "\n".join([first, line[:-1] + " " + " ".join(missing) + ")", rest])
 
 
 def _decimals(number: str) -> int:
@@ -1135,6 +1159,58 @@ def translate_files(
             if len(by_domain) > 1:
                 mapping.problems[problem_name]["domain"] = output
     return CollectionTranslation(files, mapping)
+
+
+def plan_to_hddl(
+    plan: "HTNPlan", mapping: TranslationMap, *, spelling: Mapping[str, str] | None = None
+) -> "HTNPlan":
+    """Un plan jerárquico escrito con los nombres del HPDL traducido, sobre el HDDL original:
+    cada nombre vuelve a ser el original (sin distinguir mayúsculas, como HPDL) y las tareas
+    auxiliares del traductor (las raíces de T9) se empalman: sus subtareas pasan a su padre o
+    a ``root``. Con ``spelling`` (de cada nombre en minúsculas, su grafía en el HDDL), los
+    nombres se escriben con la grafía del HDDL, que pandaPIparser sí distingue."""
+    from pddldomains.htn import Decomposition, HTNPlan
+
+    original = mapping.original_names()
+
+    def name(word: str) -> str:
+        lowered = word.lower()
+        if lowered in original:
+            return original[lowered]
+        return spelling.get(lowered, word) if spelling else word
+
+    def restore(atom: Sequence[str]) -> tuple[str, ...]:
+        return tuple(name(word) for word in atom)
+
+    auxiliary = {task.lower() for task in mapping.auxiliary_tasks}
+    by_id = {d.id: d for d in plan.decompositions}
+    spliced = {d.id for d in plan.decompositions if d.task and d.task[0].lower() in auxiliary}
+
+    def expand(identifiers: Iterable[int]) -> list[int]:
+        result: list[int] = []
+        for identifier in identifiers:
+            if identifier in spliced:
+                result.extend(expand(by_id[identifier].subtasks))
+            else:
+                result.append(identifier)
+        return result
+
+    return HTNPlan(
+        [(identifier, restore(task)) for identifier, task in plan.actions],
+        expand(plan.root),
+        [
+            Decomposition(d.id, restore(d.task), name(d.method), tuple(expand(d.subtasks)))
+            for d in plan.decompositions
+            if d.id not in spliced
+        ],
+        plan.final,
+    )
+
+
+def spelling_of(*texts: str) -> dict[str, str]:
+    """De cada nombre de unos textos (HDDL) en minúsculas, su grafía: para
+    :func:`plan_to_hddl`."""
+    return _spellings(*texts)
 
 
 def translate_tasks(

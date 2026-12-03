@@ -697,13 +697,9 @@ EN: dict[str, str] = {
     "la tarea {id} no tiene red (:tasks)": "task {id} has no network (:tasks)",
     # --- hpdl: lector y traducción a HDDL ---------------------------------------------
     "traduce entre HDDL y HPDL, y los planes de vuelta": "translates between HDDL and HPDL, and plans back",
-    "Con --to hpdl, traduce colecciones jerárquicas del catálogo (cada una a DIR/<colección>/) o un DOMINIO con sus PROBLEMAS (a DIR/); con --to hddl, un DOMINIO HPDL con sus PROBLEMAS. El mapa de la traducción queda en traduccion.json. Con 'plan --from siadex SALIDA --map MAPA', convierte la salida de SIADEX (con -t) en un plan jerárquico de la IPC sobre el HDDL original; con 'plan --from hddl PLAN --map MAPA', un plan del HDDL traducido desde HPDL a los nombres del HPDL. Ver docs/es/htn.md.": "With --to hpdl, translates hierarchical collections of the catalog (each one to DIR/<collection>/) or a DOMAIN with its PROBLEMS (to DIR/); with --to hddl, an HPDL DOMAIN with its PROBLEMS. The translation map is left in traduccion.json. With 'plan --from siadex OUTPUT --map MAP', converts the output of SIADEX (with -t) into an IPC hierarchical plan over the original HDDL; with 'plan --from hddl PLAN --map MAP', a plan of the HDDL translated from HPDL to the HPDL names. See docs/en/htn.md.",
     "colecciones, DOMINIO PROBLEMA..., o 'plan' FICHERO": "collections, DOMAIN PROBLEM..., or 'plan' FILE",
     "falta el lenguaje de destino (--to hpdl o --to hddl)": "missing the target language (--to hpdl or --to hddl)",
     "no existe {path}": "{path} does not exist",
-    "se esperaba 'plan FICHERO' (la salida de SIADEX o un plan HDDL)": "expected 'plan FILE' (the output of SIADEX or an HDDL plan)",
-    "falta de dónde viene el plan (--from siadex o --from hddl)": "missing where the plan comes from (--from siadex or --from hddl)",
-    "con --from hddl hace falta el mapa de la traducción (--map)": "with --from hddl the translation map is needed (--map)",
     "código entre llaves sin cerrar": "unclosed code between braces",
     "línea {line}: {message}": "line {line}: {message}",
     "{owner}: se esperaba una tarea o un bloque": "{owner}: expected a task or a block",
@@ -815,4 +811,14 @@ EN: dict[str, str] = {
     "{where}: solo se traducen efectos 'at start' y 'at end'": "{where}: only 'at start' and 'at end' effects are translated",
     "{where}: SIADEX no admite efectos condicionales ni universales en las acciones durativas": "{where}: SIADEX does not accept conditional or universal effects in durative actions",
     "el plan no tiene tiempos (¿el dominio no es temporal?)": "the plan has no times (is the domain not temporal?)",
+    # --- planes con nombres HPDL y validación jerárquica ---------------------------
+    "Con --to hpdl, traduce colecciones jerárquicas del catálogo (cada una a DIR/<colección>/) o un DOMINIO con sus PROBLEMAS (a DIR/); con --to hddl, un DOMINIO HPDL con sus PROBLEMAS. El mapa de la traducción queda en traduccion.json. Con 'plan --from siadex SALIDA --map MAPA', convierte la salida de SIADEX (con -t) en un plan jerárquico de la IPC sobre el HDDL original; con 'plan --from hpdl PLAN --map MAPA', un plan jerárquico escrito con los nombres del HPDL traducido, al mismo plan sobre el HDDL original; con 'plan --from hddl PLAN --map MAPA', un plan del HDDL traducido desde HPDL a los nombres del HPDL. Ver docs/es/htn.md.": "With --to hpdl, translates hierarchical collections of the catalog (each one to DIR/<collection>/) or a DOMAIN with its PROBLEMS (to DIR/); with --to hddl, an HPDL DOMAIN with its PROBLEMS. The translation map is left in traduccion.json. With 'plan --from siadex OUTPUT --map MAP', converts the output of SIADEX (with -t) into an IPC hierarchical plan over the original HDDL; with 'plan --from hpdl PLAN --map MAP', a hierarchical plan written with the names of the translated HPDL into the same plan over the original HDDL; with 'plan --from hddl PLAN --map MAP', a plan of the HDDL translated from HPDL to the HPDL names. See docs/en/htn.md.",
+    "con 'plan --from hpdl', el <colección>/<problema> del catálogo del que tomar la grafía de los nombres (por defecto, la colección del mapa)": "with 'plan --from hpdl', the <collection>/<problem> of the catalog to take the spelling of the names from (by default, the map's collection)",
+    "se esperaba 'plan FICHERO' (la salida de SIADEX o un plan)": "expected 'plan FILE' (the output of SIADEX or a plan)",
+    "falta de dónde viene el plan (--from siadex, --from hpdl o --from hddl)": "missing where the plan comes from (--from siadex, --from hpdl or --from hddl)",
+    "con --from {source} hace falta el mapa de la traducción (--map)": "with --from {source} the translation map is needed (--map)",
+    "el identificador {id} está repetido en el plan": "the identifier {id} is repeated in the plan",
+    "pandaPIparser lo acepta, pero {message}": "pandaPIparser accepts it, but {message}",
+    "el plan no tiene el formato de las IPC (línea {line})": "the plan does not have the IPC format (line {line})",
+    "el plan cita el identificador {id}, que no define": "the plan cites the identifier {id}, which it does not define",
 }

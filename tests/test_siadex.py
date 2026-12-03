@@ -216,5 +216,15 @@ def test_siadex_plans_are_valid(
             verify_internal(task.domain, task.problem, plan),
         ):
             assert result.valid, f"{task.id}: {result.message}"
+        # El mismo plan escrito con los nombres del HPDL, devuelto con --from hpdl, es igual.
+        hpdl_names = tmp_path / f"{entry['collection'].replace('/', '__')}.hpdl.txt"
+        hpdl_names.write_text(siadex_plan(run.output).text())  # type: ignore[attr-defined]
+        back = tmp_path / f"{entry['collection'].replace('/', '__')}.back.txt"
+        arguments = ["translate", "plan", "--from", "hpdl", str(hpdl_names)]
+        arguments += ["--map", str(directory / entry["map_file"]), "-o", str(back)]
+        assert main(arguments) == 0
+        assert back.read_text() == plan.read_text(), task.id
+        # Y la línea de órdenes da el mismo veredicto.
+        assert main(["validate", "--task", task.id, str(back)]) == 0
         plans += 1
     assert plans >= 24

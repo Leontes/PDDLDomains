@@ -1,0 +1,42 @@
+==>
+8 check_condition windDirectionCondition
+9 check_condition windSpeedCondition
+10 check_condition headingCondition
+11 check_condition airspeedCondition
+4 check_landing_site aerodrome1
+13 adjust_control_parameter airspeed125kmh
+14 adjust_control_parameter altitude150ft
+15 fly_over aerodrome1
+16 check_condition aerodrome1SurfaceCondition
+17 check_condition aerodrome1SlopeCondition
+18 check_condition aerodrome1ObstructionCondition
+24 adjust_control_parameter power3000rpm
+25 adjust_control_parameter airspeed120kmh
+26 adjust_part_to_position flaps flapsOnPositionOne
+28 adjust_control_parameter airspeed100kmh
+29 adjust_part_to_position flaps flapsLandingPosition
+30 check_landing_site aerodrome1
+32 adjust_control_parameter altitude30ft
+33 reduce_to_idle engine
+34 maintain_control_parameter airspeed100kmh
+35 adjust_control_parameter altitude2ft
+36 adjust_part_to_position stick stickBackwards
+37 touch_ground
+38 adjust_part_to_position flaps flapsOnPositionOne
+39 brake_to speedZeroKmh
+40 turn_off fuelGauge
+41 retract flaps
+42 adjust_part_to_position trim trimNeutral
+43 turn_off engine
+root 1
+1 precautionary_land -> m_precautionary_landing 3 4 5 6 7
+3 check_landing_conditions windSpeedCondition windDirectionCondition headingCondition airspeedCondition -> m_check_landing_conditions 8 9 10 11
+5 perform_fly_over airspeed125kmh altitude150ft aerodrome1 -> m_perform_fly_over 13 14 15
+6 observe_landing_site aerodrome1 -> m_observe_landing_site 16 17 18
+7 land aerodrome1 -> m_land 20 21 22 23
+20 perform_on_base_leg -> m_perform_on_base_leg 24 25 26
+21 perform_on_final -> m_perform_on_final 28 29 30
+22 perform_during_landing -> m_during_landing 32 33 34 35 36 37
+23 perform_after_landing -> m_after_landing 38 39 40 41 42 43
+<==
+; cost = 29 (unit cost)

@@ -155,7 +155,11 @@ del método: pandaPIparser empareja cada una, por orden, con una subtarea del m�
 predecesoras ya se han emparejado. Los planes de `htn-walk` las escriben en el orden en que
 se ejecutan.
 
-`pddldomains validate` los valida con el verificador de **pandaPIparser**, el de las IPC.
+`pddldomains validate` los valida con el verificador de **pandaPIparser**, el de las IPC, y,
+si lo acepta, también con el verificador interno (abajo): pandaPIparser da por válida una tarea
+descompuesta con menos subtareas de las que tiene su método, como en un plan al que le falta
+una acción. Un plan con identificadores repetidos o citados sin definir se rechaza antes de
+llamarlo, porque con él pandaPIparser falla con un error de segmentación.
 
 ### Instalar pandaPIparser
 
@@ -278,7 +282,7 @@ mismos bytes. Las dos colecciones de HDDL 2.1, temporales, también se traducen 
 
 | Regla | Qué hace |
 |-------|----------|
-| T1. Requisitos | `:hierarchy` pasa a `:htn-expansion` y los numéricos a `:fluents`; `:method-preconditions` y `:method-constraints` se quitan, y se añaden los que exige lo que escribe el traductor (`:conditional-effects`, `:equality`, `:universal-preconditions`…). |
+| T1. Requisitos | `:hierarchy` pasa a `:htn-expansion` y los numéricos a `:fluents`; `:method-preconditions` y `:method-constraints` se quitan, y se añaden los que exige lo que escribe el traductor (`:conditional-effects`, `:equality`, `:universal-preconditions`…). Al final se comprueba, con las reglas de HPDL (`pddldomains.hpdl.requirements`), que el dominio declara todo lo que usan él y sus problemas: por ejemplo, `(not (and …))` exige `:disjunctive-preconditions`. |
 | T2. Nombres | Se renombran, con `_2`, `_3`…, los que SIADEX no admite o no distingue: `bind` y `between`, los que solo se diferencian en las mayúsculas (tipos, constantes, objetos, predicados, funciones, tareas y acciones son un solo espacio de nombres) y los que no empiezan por una letra (que llevan además el prefijo `n`). Un nombre no ASCII es un error. Los nombres que crea el traductor empiezan por `hddl_` y no chocan con ninguno. |
 | T3. Tipos | La jerarquía se copia (la herencia múltiple, con `either`). Para enumerar los objetos de un tipo `T` se declara `(hddl_type_T ?x - object)`, y cada problema lleva un hecho por cada objeto o constante de `T` o de sus subtipos. Solo para los tipos que hacen falta. |
 | T4. Acciones | Se copian. `(not (exists …))`, que SIADEX evalúa mal, pasa a `(forall … (not …))` en todas las condiciones. Las adiciones y los borrados se condicionan para rodear un fallo de SIADEX al volver atrás (abajo). |
@@ -319,6 +323,18 @@ las redes del catálogo son serie-paralelo).
 
 El conversor quita del plan las inlines y la tarea raíz (sus subtareas pasan a ser las de
 `root`) y devuelve a cada nombre el original.
+
+Un plan de otro planificador de HPDL, en el formato de las IPC y con los nombres del HPDL
+traducido, vuelve al HDDL original con `translate plan --from hpdl PLAN --map traduccion.json`:
+cada nombre vuelve a ser el original, con la grafía del HDDL (HPDL no distingue mayúsculas, y
+pandaPIparser sí; la grafía se toma del problema de `--task` o, si no, de la colección del
+mapa), y la tarea raíz se empalma. Los identificadores pueden ser cualesquiera, porque el plan
+se renumera, y el plan no lleva inlines.
+
+```bash
+pddldomains translate plan --from hpdl plan.txt --map DIR/traduccion.json -o plan-hddl.txt
+pddldomains validate --task ipc-2020-htn-total-order/woodworking/p02 plan-hddl.txt
+```
 
 ### Ejecutar SIADEX
 

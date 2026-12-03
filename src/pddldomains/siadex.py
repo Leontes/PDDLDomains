@@ -31,6 +31,7 @@ from pathlib import Path
 
 from pddldomains.catalog import ROOT
 from pddldomains.hpdl import TranslationMap
+from pddldomains.hpdl.to_hpdl import plan_to_hddl
 from pddldomains.htn import Decomposition, HTNPlan
 from pddldomains.i18n import _
 from pddldomains.simulator import State
@@ -167,13 +168,6 @@ def siadex_plan(output: str, mapping: TranslationMap | None = None) -> HTNPlan:
     """El plan jerárquico (en el formato de las IPC) de la salida de ``planner -t`` (stdout y
     stderr juntos), con los nombres originales del mapa de la traducción."""
     roots, blocks, nodes, plan = _parse(output)
-    original = mapping.original_names() if mapping else {}
-
-    def name(word: str) -> str:
-        return original.get(word.lower(), word)
-
-    def restore(atom: tuple[str, ...]) -> tuple[str, ...]:
-        return tuple(name(word) for word in atom)
 
     def check(identifier: int, expected: tuple[str, ...] | None, kinds: tuple[str, ...]) -> None:
         node = nodes.get(identifier)
@@ -216,16 +210,8 @@ def siadex_plan(output: str, mapping: TranslationMap | None = None) -> HTNPlan:
                 children.append(counter)
             counter += 1
         decompositions.append(
-            Decomposition(
-                block.task, restore(nodes[block.task][1]), name(block.method), tuple(children)
-            )
+            Decomposition(block.task, nodes[block.task][1], block.method, tuple(children))
         )
-    # La tarea raíz auxiliar (T9) desaparece: sus subtareas son las raíces del plan.
-    auxiliary = {name.lower() for name in mapping.auxiliary_tasks} if mapping else set()
-    spliced = {d.id: d for d in decompositions if nodes[d.id][1][0].lower() in auxiliary}
-    if spliced:
-        roots = [child for r in roots for child in (spliced[r].subtasks if r in spliced else (r,))]
-        decompositions = [d for d in decompositions if d.id not in spliced]
     actions_by_number = sorted(
         (number, task) for task, number in primitive.items() if task not in inline
     )
@@ -247,13 +233,15 @@ def siadex_plan(output: str, mapping: TranslationMap | None = None) -> HTNPlan:
                     action=" ".join(atom),
                 )
             )
-        actions.append((task, restore(nodes[task][1])))
-    return HTNPlan(
+        actions.append((task, nodes[task][1]))
+    # Con los nombres del HPDL; con el mapa, sobre el HDDL original (nombres y tareas raíz).
+    raw = HTNPlan(
         actions,
         [r for r in roots if r not in inline],
         decompositions,
         State(frozenset(), frozenset(), {}),
     )
+    return plan_to_hddl(raw, mapping) if mapping else raw
 
 
 #: La separación entre dos sucesos que SIADEX pone en el mismo instante (PDDL 2.1 exige

@@ -811,10 +811,11 @@ class PlanFormatError(ValueError):
     """Un plan jerárquico que no está en el formato de las IPC."""
 
 
-def read_plan(text: str) -> HTNPlan:
+def read_plan(text: str, *, keep_case: bool = False) -> HTNPlan:
     """Lee un plan jerárquico en el formato de las IPC: las líneas entre ``==>`` y ``<==``
     (acciones ``id nombre args``, ``root ids`` y tareas ``id nombre args -> método ids``).
-    El estado final queda sin calcular (el inicial vacío)."""
+    Los nombres pasan a minúsculas, salvo con ``keep_case``. El estado final queda sin calcular
+    (el inicial vacío)."""
     actions: list[tuple[int, Task]] = []
     root: list[int] = []
     decompositions: list[Decomposition] = []
@@ -828,9 +829,9 @@ def read_plan(text: str) -> HTNPlan:
             break
         if not inside or not line:
             continue
-        words = line.lower().split()
+        words = (line if keep_case else line.lower()).split()
         try:
-            if words[0] == "root":
+            if words[0].lower() == "root":
                 root = [int(w) for w in words[1:]]
             elif "->" in words:
                 arrow = words.index("->")

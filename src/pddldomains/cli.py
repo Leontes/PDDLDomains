@@ -19,7 +19,8 @@ Subcomandos:
 * ``tools``: las herramientas externas que hay y cómo conseguir las demás.
 * ``translate --to hpdl OBJETIVO...``: traduce colecciones jerárquicas (o ficheros) a HPDL;
   ``translate --to hddl DOMINIO PROBLEMA...``, de HPDL a HDDL; ``translate plan --from
-  siadex SALIDA``, un plan de SIADEX al formato de las IPC, y ``translate plan --from hddl``,
+  siadex SALIDA``, un plan de SIADEX al formato de las IPC; ``translate plan --from hpdl``, un
+  plan con los nombres del HPDL traducido al HDDL original, y ``translate plan --from hddl``,
   un plan del HDDL traducido a los nombres del HPDL.
 * ``siadex``: resuelve problemas HDDL con SIADEX (traducidos a HPDL) y valida sus planes.
 
@@ -334,9 +335,10 @@ def build_parser() -> argparse.ArgumentParser:
             "DIR/<colección>/) o un DOMINIO con sus PROBLEMAS (a DIR/); con --to hddl, un DOMINIO "
             "HPDL con sus PROBLEMAS. El mapa de la traducción queda en traduccion.json. Con "
             "'plan --from siadex SALIDA --map MAPA', convierte la salida de SIADEX (con -t) en un "
-            "plan jerárquico de la IPC sobre el HDDL original; con 'plan --from hddl PLAN --map "
-            "MAPA', un plan del HDDL traducido desde HPDL a los nombres del HPDL. Ver "
-            "docs/es/htn.md."
+            "plan jerárquico de la IPC sobre el HDDL original; con 'plan --from hpdl PLAN --map "
+            "MAPA', un plan jerárquico escrito con los nombres del HPDL traducido, al mismo plan "
+            "sobre el HDDL original; con 'plan --from hddl PLAN --map MAPA', un plan del HDDL "
+            "traducido desde HPDL a los nombres del HPDL. Ver docs/es/htn.md."
         ),
     )
     translate.add_argument(
@@ -347,7 +349,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     translate.add_argument("--to", choices=["hpdl", "hddl"], help=_("el lenguaje de destino"))
     translate.add_argument(
-        "--from", dest="source", choices=["siadex", "hddl"], help=_("con 'plan', de dónde viene")
+        "--from",
+        dest="source",
+        choices=["siadex", "hpdl", "hddl"],
+        help=_("con 'plan', de dónde viene"),
+    )
+    translate.add_argument(
+        "--task",
+        help=_(
+            "con 'plan --from hpdl', el <colección>/<problema> del catálogo del que tomar la "
+            "grafía de los nombres (por defecto, la colección del mapa)"
+        ),
     )
     translate.add_argument(
         "--map", type=Path, metavar="JSON", help=_("con 'plan', el mapa de la traducción")
@@ -1041,8 +1053,14 @@ def _translate_to_hddl(args: argparse.Namespace) -> int:
 
 
 def _translate_plan(args: argparse.Namespace) -> int:
-    from pddldomains.hpdl import HDDLMap, TranslationError, TranslationMap, hddl_plan_to_hpdl
-    from pddldomains.htn import PlanFormatError
+    from pddldomains.hpdl import (
+        HDDLMap,
+        TranslationError,
+        TranslationMap,
+        hddl_plan_to_hpdl,
+        plan_to_hddl,
+    )
+    from pddldomains.htn import PlanFormatError, read_plan
     from pddldomains.siadex import (
         SiadexOutputError,
         schedule_text,
@@ -1051,18 +1069,27 @@ def _translate_plan(args: argparse.Namespace) -> int:
     )
 
     if len(args.targets) != 2:
-        raise CatalogError(_("se esperaba 'plan FICHERO' (la salida de SIADEX o un plan HDDL)"))
+        raise CatalogError(_("se esperaba 'plan FICHERO' (la salida de SIADEX o un plan)"))
     if args.source is None:
-        raise CatalogError(_("falta de dónde viene el plan (--from siadex o --from hddl)"))
+        raise CatalogError(
+            _("falta de dónde viene el plan (--from siadex, --from hpdl o --from hddl)")
+        )
     if args.to is not None:
         raise CatalogError(_("--to es para traducir dominios y problemas"))
-    if args.source == "hddl" and args.map is None:
-        raise CatalogError(_("con --from hddl hace falta el mapa de la traducción (--map)"))
+    if args.source in ("hpdl", "hddl") and args.map is None:
+        raise CatalogError(
+            _("con --from {source} hace falta el mapa de la traducción (--map)", source=args.source)
+        )
     try:
         source = Path(args.targets[1]).read_text(encoding="utf-8")
         data = json.loads(args.map.read_text(encoding="utf-8")) if args.map else None
         if args.source == "hddl":
             text = hddl_plan_to_hpdl(source, HDDLMap.from_json(data or {})).text()
+        elif args.source == "hpdl":
+            translation_map = TranslationMap.from_json(data or {})
+            spelling = _hddl_spelling(args, translation_map)
+            plan = read_plan(source, keep_case=True)
+            text = plan_to_hddl(plan, translation_map, spelling=spelling).text()
         else:
             mapping = TranslationMap.from_json(data) if data is not None else None
             text = siadex_plan_text(source, mapping)
@@ -1084,6 +1111,27 @@ def _translate_plan(args: argparse.Namespace) -> int:
     else:
         sys.stdout.write(text)
     return 0
+
+
+def _hddl_spelling(args: argparse.Namespace, mapping: Any) -> dict[str, str] | None:
+    """La grafía de los nombres del HDDL original, para devolverle un plan con nombres HPDL
+    (pandaPIparser distingue mayúsculas y HPDL no): la del problema de ``--task`` o, si no, la
+    de la colección del mapa. ``None`` si no se sabe: el plan conserva la suya."""
+    from pddldomains.hpdl import spelling_of
+
+    catalog = _catalog(args)
+    if args.task:
+        task = catalog.find_task(args.task)
+        return spelling_of(read_text(task.domain), read_text(task.problem))
+    if not mapping.collection:
+        return None
+    try:
+        collection = catalog.find(mapping.collection)
+    except CatalogError:
+        return None
+    tasks = [t for t in collection.tasks if t.name in mapping.problems] or collection.tasks
+    domains = sorted({t.domain for t in tasks})
+    return spelling_of(*(read_text(path) for path in [*domains, *(t.problem for t in tasks)]))
 
 
 def _cached_translation(collection: Collection, options: Any) -> Path:

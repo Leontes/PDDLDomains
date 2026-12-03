@@ -1,0 +1,11 @@
+==>
+6 do_plane p2 verysmooth natural varnished smooth untreated natural
+7 do_plane p0 smooth red varnished smooth untreated natural
+8 do_spray_varnish p2 spray_varnisher0 red smooth untreated untreated varnished natural
+root 1
+1 hddl_root_p02 p0 red p2 -> hddl_root_p02 3 4 5
+3 grindNplane p2 verysmooth natural varnished smooth natural untreated -> method7 6
+4 grindNplane p0 smooth red varnished smooth natural untreated -> method7 7
+5 do_colour p2 red spray_varnisher0 untreated -> method1 8
+<==
+; cost = 3 (unit cost)

@@ -1,0 +1,224 @@
+{
+  "format": 1,
+  "from": "hddl",
+  "to": "hpdl",
+  "source": {
+    "collection": "ipc-2023-htn-partial-order/ultralight-cockpit",
+    "catalog": "v1.3-hpdl"
+  },
+  "options": {
+    "parallel": "brackets",
+    "non_sp": "error"
+  },
+  "renamed": {
+    "type": {},
+    "constant": {},
+    "object": {},
+    "predicate": {},
+    "function": {},
+    "task": {},
+    "action": {},
+    "method": {}
+  },
+  "auxiliary": {
+    "predicates": [
+      "hddl_type_t_Aileron",
+      "hddl_type_t_AileronNeutralPosition",
+      "hddl_type_t_AirSpeedFlyOver",
+      "hddl_type_t_Airspeed",
+      "hddl_type_t_AirspeedCondition",
+      "hddl_type_t_AirspeedForLanding",
+      "hddl_type_t_AirspeedHalt",
+      "hddl_type_t_AirspeedOnFinal",
+      "hddl_type_t_AirspeedTakeOffClimb",
+      "hddl_type_t_Airvent",
+      "hddl_type_t_Altitude",
+      "hddl_type_t_AltitudeFlyOver",
+      "hddl_type_t_AltitudeTakeOffClimb",
+      "hddl_type_t_CabinFireOnFlightMessage",
+      "hddl_type_t_CabinHeater",
+      "hddl_type_t_ElectricalFireOnFlightMessage",
+      "hddl_type_t_ElectricalFireOnGroundMessage",
+      "hddl_type_t_Engine",
+      "hddl_type_t_FireOnStartMessage",
+      "hddl_type_t_Flaps",
+      "hddl_type_t_FlapsLandingPosition",
+      "hddl_type_t_FlapsPositionOne",
+      "hddl_type_t_FlapsPositionUp",
+      "hddl_type_t_FuelGauge",
+      "hddl_type_t_GroundSpeedTakeoff",
+      "hddl_type_t_Heading",
+      "hddl_type_t_HeadingCondition",
+      "hddl_type_t_LandingAltitude1",
+      "hddl_type_t_LandingAltitude2",
+      "hddl_type_t_LandingGear",
+      "hddl_type_t_LandingSpot",
+      "hddl_type_t_LandingSpotObstructionCondition",
+      "hddl_type_t_LandingSpotSlopeCondition",
+      "hddl_type_t_LandingSpotSurfaceCondition",
+      "hddl_type_t_Magnetos",
+      "hddl_type_t_Master",
+      "hddl_type_t_MaydayMessage",
+      "hddl_type_t_Nose",
+      "hddl_type_t_NoseDown",
+      "hddl_type_t_NoseLiftedSlightly",
+      "hddl_type_t_PitchRate",
+      "hddl_type_t_PowerBeforeLanding",
+      "hddl_type_t_PropellerRatio",
+      "hddl_type_t_Rudder",
+      "hddl_type_t_RudderOppositePosition",
+      "hddl_type_t_SafetyBelt",
+      "hddl_type_t_Stick",
+      "hddl_type_t_StickLandingPosition",
+      "hddl_type_t_Throttle",
+      "hddl_type_t_ThrottleRatioTakeOffClimb",
+      "hddl_type_t_Thrust",
+      "hddl_type_t_Trim",
+      "hddl_type_t_TrimAfterLandingPosition",
+      "hddl_type_t_WindDirectionCondition",
+      "hddl_type_t_WindSpeedCondition"
+    ],
+    "tasks": [],
+    "types": {
+      "t_aileron": "hddl_type_t_Aileron",
+      "t_aileronneutralposition": "hddl_type_t_AileronNeutralPosition",
+      "t_airspeed": "hddl_type_t_Airspeed",
+      "t_airspeedcondition": "hddl_type_t_AirspeedCondition",
+      "t_airspeedflyover": "hddl_type_t_AirSpeedFlyOver",
+      "t_airspeedforlanding": "hddl_type_t_AirspeedForLanding",
+      "t_airspeedhalt": "hddl_type_t_AirspeedHalt",
+      "t_airspeedonfinal": "hddl_type_t_AirspeedOnFinal",
+      "t_airspeedtakeoffclimb": "hddl_type_t_AirspeedTakeOffClimb",
+      "t_airvent": "hddl_type_t_Airvent",
+      "t_altitude": "hddl_type_t_Altitude",
+      "t_altitudeflyover": "hddl_type_t_AltitudeFlyOver",
+      "t_altitudetakeoffclimb": "hddl_type_t_AltitudeTakeOffClimb",
+      "t_cabinfireonflightmessage": "hddl_type_t_CabinFireOnFlightMessage",
+      "t_cabinheater": "hddl_type_t_CabinHeater",
+      "t_electricalfireonflightmessage": "hddl_type_t_ElectricalFireOnFlightMessage",
+      "t_electricalfireongroundmessage": "hddl_type_t_ElectricalFireOnGroundMessage",
+      "t_engine": "hddl_type_t_Engine",
+      "t_fireonstartmessage": "hddl_type_t_FireOnStartMessage",
+      "t_flaps": "hddl_type_t_Flaps",
+      "t_flapslandingposition": "hddl_type_t_FlapsLandingPosition",
+      "t_flapspositionone": "hddl_type_t_FlapsPositionOne",
+      "t_flapspositionup": "hddl_type_t_FlapsPositionUp",
+      "t_fuelgauge": "hddl_type_t_FuelGauge",
+      "t_groundspeedtakeoff": "hddl_type_t_GroundSpeedTakeoff",
+      "t_heading": "hddl_type_t_Heading",
+      "t_headingcondition": "hddl_type_t_HeadingCondition",
+      "t_landingaltitude1": "hddl_type_t_LandingAltitude1",
+      "t_landingaltitude2": "hddl_type_t_LandingAltitude2",
+      "t_landinggear": "hddl_type_t_LandingGear",
+      "t_landingspot": "hddl_type_t_LandingSpot",
+      "t_landingspotobstructioncondition": "hddl_type_t_LandingSpotObstructionCondition",
+      "t_landingspotslopecondition": "hddl_type_t_LandingSpotSlopeCondition",
+      "t_landingspotsurfacecondition": "hddl_type_t_LandingSpotSurfaceCondition",
+      "t_magnetos": "hddl_type_t_Magnetos",
+      "t_master": "hddl_type_t_Master",
+      "t_maydaymessage": "hddl_type_t_MaydayMessage",
+      "t_nose": "hddl_type_t_Nose",
+      "t_nosedown": "hddl_type_t_NoseDown",
+      "t_noseliftedslightly": "hddl_type_t_NoseLiftedSlightly",
+      "t_pitchrate": "hddl_type_t_PitchRate",
+      "t_powerbeforelanding": "hddl_type_t_PowerBeforeLanding",
+      "t_propellerratio": "hddl_type_t_PropellerRatio",
+      "t_rudder": "hddl_type_t_Rudder",
+      "t_rudderoppositeposition": "hddl_type_t_RudderOppositePosition",
+      "t_safetybelt": "hddl_type_t_SafetyBelt",
+      "t_stick": "hddl_type_t_Stick",
+      "t_sticklandingposition": "hddl_type_t_StickLandingPosition",
+      "t_throttle": "hddl_type_t_Throttle",
+      "t_throttleratiotakeoffclimb": "hddl_type_t_ThrottleRatioTakeOffClimb",
+      "t_thrust": "hddl_type_t_Thrust",
+      "t_trim": "hddl_type_t_Trim",
+      "t_trimafterlandingposition": "hddl_type_t_TrimAfterLandingPosition",
+      "t_winddirectioncondition": "hddl_type_t_WindDirectionCondition",
+      "t_windspeedcondition": "hddl_type_t_WindSpeedCondition"
+    }
+  },
+  "problems": {
+    "p01": {
+      "goal_check": true,
+      "root_task": null
+    },
+    "p02": {
+      "goal_check": true,
+      "root_task": null
+    },
+    "p03": {
+      "goal_check": true,
+      "root_task": null
+    },
+    "p04": {
+      "goal_check": true,
+      "root_task": null
+    },
+    "p05": {
+      "goal_check": true,
+      "root_task": null
+    },
+    "p06": {
+      "goal_check": true,
+      "root_task": null
+    },
+    "p07": {
+      "goal_check": true,
+      "root_task": null
+    },
+    "p08": {
+      "goal_check": true,
+      "root_task": null
+    },
+    "p09": {
+      "goal_check": true,
+      "root_task": null
+    },
+    "p10": {
+      "goal_check": true,
+      "root_task": null
+    },
+    "p11": {
+      "goal_check": true,
+      "root_task": null
+    },
+    "p12": {
+      "goal_check": true,
+      "root_task": null
+    },
+    "p13": {
+      "goal_check": true,
+      "root_task": null
+    },
+    "p14": {
+      "goal_check": true,
+      "root_task": null
+    },
+    "p15": {
+      "goal_check": true,
+      "root_task": null
+    },
+    "p16": {
+      "goal_check": true,
+      "root_task": null
+    },
+    "p17": {
+      "goal_check": true,
+      "root_task": null
+    },
+    "p18": {
+      "goal_check": true,
+      "root_task": null
+    },
+    "p19": {
+      "goal_check": true,
+      "root_task": null
+    },
+    "p20": {
+      "goal_check": true,
+      "root_task": null
+    }
+  },
+  "time_scale": 1,
+  "warnings": []
+}
